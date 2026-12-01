@@ -1506,10 +1506,18 @@ if __name__ == "__main__":
     if args.interactive:
         from interactive import prompt_for_prerequisites
 
-        env_names = {var for ex in _EXAMPLES for var in ex.required_env}
-        if any(ex.api_key_dependent for ex in _EXAMPLES):
+        examples = [
+            ex
+            for ex in (_select_examples(args.only) if args.only else _EXAMPLES)
+            if not ex.opt_in or getattr(args, ex.opt_in)
+        ]
+        env_names = {var for ex in examples for var in ex.required_env}
+        if any(ex.api_key_dependent for ex in examples):
             env_names.add("INFERENCE_SERVICE_API_KEY")
-        prompt_for_prerequisites(env_names, _check_mlflow_credentials)
+        needs_mlflow = any(ex.mlflow_dependent for ex in examples)
+        prompt_for_prerequisites(
+            env_names, _check_mlflow_credentials if needs_mlflow else None
+        )
 
     results = run_all(
         timeout_notebook=args.timeout_notebook,
