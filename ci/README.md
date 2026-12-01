@@ -1,7 +1,8 @@
 # CI contributor guide
 
 This guide explains how contributors and automation agents can run the example
-suite and register new examples in `ci/run_all.py`.
+suite with `ci/run_all.py` and register new examples in `ci/registry.py`. The
+rules that keep CI consistent are in [AGENTS.md](AGENTS.md).
 
 ---
 
@@ -15,11 +16,12 @@ python ci/run_all.py --interactive
 ```
 
 `--interactive` asks for each unset environment variable listed below that the
-examples in this run need, and offers to create the `mlflow-credentials`
-secret if they need it and it is missing or invalid, except with `--dry-run`.
-`--only` and the opt-in flags decide which examples are in the run.
-The answers apply to this run only and are not written to disk. An empty
-answer leaves a variable unset, so CI skips the examples that need it.
+examples in this run need. Except with `--dry-run`, it also offers to create
+the Secrets they need: `mlflow-credentials` if it is missing or invalid, and
+`anthropic-api-key` with `--include-claude-code`. The variables apply to this
+run only and are not written to disk, while the Secrets stay in the workspace.
+An empty answer leaves a variable unset, so CI skips the examples that need
+it.
 
 Without `--interactive`, for example on a CI runner, `run_all.py` never
 prompts: export the variables before running it, and examples with missing
@@ -38,6 +40,11 @@ or example name; it is repeatable, and opt-in flags still apply:
 python ci/run_all.py --only sandboxes --include-sandboxes
 ```
 
+The examples in the run are those selected by `--only` (all by default) whose
+opt-in flag, if any, is set. Pre-flight checks, `--interactive`, and cleanup
+cover only these; the other opt-in examples are reported as skipped with the
+flag that enables them.
+
 MLflow examples require the `mlflow-credentials` Kubernetes secret. Serving
 examples that use external authentication require
 `INFERENCE_SERVICE_API_KEY`. MCP server examples require ToolHive in the
@@ -49,7 +56,8 @@ routes.
 Sandbox examples run with `--include-sandboxes` in a notebook with sandbox
 access (**Allow access to sandboxes** under **Configurations**);
 `--include-claude-code` also needs the Secret `anthropic-api-key` described in
-`sandboxes/claude-code-worker/claude-code-worker.ipynb`.
+`sandboxes/claude-code-worker/claude-code-worker.ipynb`, which `--interactive`
+offers to create.
 Examples with unavailable prerequisites are reported as skipped. Run
 `python ci/run_all.py --help` for timeout and opt-in options.
 
@@ -68,10 +76,10 @@ smaller nodes some serving predictors stay `Pending` on insufficient CPU.
 
 ## Adding a new example
 
-Register it in the `_EXAMPLES` list in `run_all.py`. Phase scheduling,
+Register it in the `EXAMPLES` list in `ci/registry.py`. Phase scheduling,
 cleanup, dry-run output, credential checks, and environment-mutating ordering
-are derived from this entry. Opt-in examples require the additional changes
-described below.
+are derived from this entry. An opt-in example also needs its flag in
+`OPT_INS`, described below.
 
 ```python
 Example(
@@ -89,6 +97,8 @@ Example(
     required_env=[],                     # e.g. ["MCP_API_KEY", "PROKUBE_DOMAIN"]; skip when any is unset
     required_resources=[],               # e.g. ["mcpservers.toolhive.stacklok.dev"];
                                           # skip when the cluster does not serve one
+    secrets={},                          # e.g. {"anthropic-api-key": "ANTHROPIC_API_KEY"};
+                                          # skip when a Secret is missing
     env_mutating=False,                  # True = pip installs/upgrades packages;
                                           # runs before the rest of its phase (see below)
 )
@@ -108,6 +118,13 @@ too expensive to run by default.
 List credentials an example reads from the environment in `required_env`.
 Preflight skips the example when any of them is unset, and `--dry-run` shows
 them next to the example. Document new variables in [Running CI](#running-ci).
+
+### Secrets
+
+When an example needs a Secret that the user creates once in the workspace,
+list it in `secrets` as `{"<secret-name>": "<KEY>"}`. Preflight skips the
+example when the Secret is missing, `--dry-run` shows it next to the example,
+and `--interactive` offers to create it with that one key.
 
 ### env_mutating flag
 
@@ -139,11 +156,11 @@ possible.
 
 ### Opt-in flag
 
-Use opt-in when an example requires cluster add-ons (KEDA,
-`postgres-operator`, GPU nodes) that may not be present. Add
-`opt_in="include_foo"` to the `Example`, add an `include_foo` parameter to
-`run_all()`, include it in the `opts` mapping, define the `--include-foo`
-argument, and pass the parsed value to `run_all()`.
+Use opt-in when an example requires cluster add-ons (KEDA, the Dask Operator,
+`postgres-operator`, GPU nodes) that may not be present. Add `include_foo`
+and its `--help` text to `OPT_INS` in `ci/registry.py`, and set
+`opt_in="include_foo"` on the `Example`. `run_all.py` defines `--include-foo`
+from `OPT_INS`.
 
 `--include-shadow` also needs the notebook ServiceAccount to manage
 `postgresclusters.postgres-operator.crunchydata.com`, which it can't out of
@@ -168,8 +185,8 @@ Resolve manifests relative to `__file__` so scripts also work standalone.
 Any example that creates Kubernetes resources (InferenceService, Deployment,
 Service, CRD instance, …) must have a `cleanup.py` in its directory or its
 `.ci/` folder.
-CI runs all cleanup scripts in parallel in a `finally` block so they execute
-even on failure. This is best-effort: `_run_cleanup` gives each script a
+CI runs the cleanup scripts of the examples in the run in parallel in a
+`finally` block so they execute even on failure. This is best-effort: `_run_cleanup` gives each script a
 120s budget and does not fail CI on a non-zero exit or timeout (only a
 warning is logged) — cleanup failures are not treated as example failures.
 
