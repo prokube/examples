@@ -14,49 +14,27 @@ import time
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Literal
+from typing import Callable
 
+from preflight import (
+    check_mlflow_credentials,
+    check_prerequisites,
+    ensure_pk_helpers,
+    preflight,
+    require_ci_dependencies,
+)
+from registry import (
+    EXAMPLES,
+    EXTRA_CLEANUP_PATHS,
+    OPT_INS,
+    Example,
+    Step,
+    examples_in_run,
+    select_examples,
+)
 
 # ── Repo root ─────────────────────────────────────────────────────────────────
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-
-
-# ── CI dependencies ───────────────────────────────────────────────────────────
-
-
-def _require_ci_dependencies() -> None:
-    """Fail before starting work if the CI-only dependencies are unavailable."""
-    try:
-        import papermill  # noqa: F401
-        from kfp.client import Client  # noqa: F401
-    except ImportError as exc:
-        raise RuntimeError(
-            "CI dependencies are missing. Install them with "
-            f'`python -m pip install -e "{_REPO_ROOT}[ci]"`.'
-        ) from exc
-
-
-def _ensure_pk_helpers() -> None:
-    """Editable-install the pk_helpers package if it is not importable.
-
-    Notebooks and serving apply.py scripts import shared prokube helpers via
-    ``from pk_helpers import ...``. Installing the repo editable makes the same
-    interpreter used by the CI subprocesses able to resolve those imports.
-    """
-    try:
-        import pk_helpers  # noqa: F401
-    except ImportError:
-        print("pk_helpers not found — installing repo editable...")
-        # --user outside a virtualenv (e.g. in a Kubeflow notebook pod) so the
-        # install lands under the persistent $HOME/.local instead of the
-        # container image's site-packages, which is wiped on the next pod
-        # restart. pip rejects --user inside a virtualenv, hence the guard.
-        user_flag = [] if sys.prefix != sys.base_prefix else ["--user"]
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", *user_flag, "-e", str(_REPO_ROOT)],
-            check=True,
-        )
-        print("pk_helpers installed.")
 
 
 # ── KFP run ID pattern (UUID v4) ─────────────────────────────────────────────
@@ -75,324 +53,7 @@ class Result:
     kfp_run_ids: list[str] = field(default_factory=list)
 
 
-# ── Example registry ──────────────────────────────────────────────────────────
-
-
-@dataclass
-class Step:
-    """One execution unit within an Example — a notebook or a Python script."""
-
-    kind: Literal["notebook", "script"]
-    path: str  # relative to repo root
-    extra_args: list[str] = field(default_factory=list)
-    # True  → extract KFP run IDs from output (notebooks: broad UUID regex;
-    #         scripts: KFP_RUN_ID=<uuid> lines).  Set False for ISVC examples
-    #         whose output contains UUIDs that are not KFP run IDs.
-    extract_run_ids: bool = True
-
-
-@dataclass
-class Example:
-    """One CI example.  Add a new entry to _EXAMPLES to include it in CI."""
-
-    name: str
-    steps: list[Step]
-    phase: int  # 1 = independent  2 = pipeline submit  3 = needs mlflow model
-    cleanup: str | None = None  # relative path to cleanup.py, or None
-    opt_in: str | None = (
-        None  # argparse dest that gates this example, e.g. "include_keda"
-    )
-    mlflow_dependent: bool = (
-        False  # skip automatically when MLflow credentials are unavailable
-    )
-    api_key_dependent: bool = (
-        False  # skip automatically when INFERENCE_SERVICE_API_KEY is unset
-    )
-    required_env: list[str] = field(
-        default_factory=list
-    )  # skip automatically when any of these environment variables is unset
-    required_resources: list[str] = field(
-        default_factory=list
-    )  # e.g. ["mcpservers.toolhive.stacklok.dev"]; skip when the cluster lacks one
-    env_mutating: bool = False  # run first; modifies the shared Python environment
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Registration table — add new examples here.
-# ─────────────────────────────────────────────────────────────────────────────
-_EXAMPLES: list[Example] = [
-    # ── Phase 1: independent, self-contained ─────────────────────────────────
-    Example(
-        name="notebooks/dask",
-        steps=[Step("notebook", "notebooks/dask/dask_example.ipynb")],
-        phase=1,
-        cleanup="notebooks/dask/cleanup.py",
-        env_mutating=True,
-    ),
-    Example(
-        name="notebooks/mobile-price-classification",
-        steps=[
-            Step(
-                "notebook",
-                "notebooks/mobile-price-classification/mobile-price-classifications.ipynb",
-            )
-        ],
-        phase=1,
-    ),
-    Example(
-        name="mlflow/mlflow-quickstart",
-        steps=[Step("notebook", "mlflow/mlflow-quickstart-example.ipynb")],
-        phase=1,
-        mlflow_dependent=True,
-    ),
-    Example(
-        name="mlflow/mlflow-image-example",
-        steps=[Step("notebook", "mlflow/mlflow-image-example.ipynb")],
-        phase=1,
-        mlflow_dependent=True,
-    ),
-    Example(
-        name="mlflow/mlflow-kfp-example",
-        steps=[Step("notebook", "mlflow/mlflow-kfp-example.ipynb")],
-        phase=1,
-        mlflow_dependent=True,
-    ),
-    Example(
-        name="serving/minimal-s3-model",
-        steps=[Step("notebook", "serving/minimal-s3-model/minimal-s3-model.ipynb")],
-        phase=1,
-        cleanup="serving/minimal-s3-model/cleanup.py",
-        api_key_dependent=True,
-    ),
-    Example(
-        name="serving/hf-vllm-completion",
-        steps=[
-            Step("script", "serving/hf-vllm-completion/apply.py", extract_run_ids=False)
-        ],
-        phase=1,
-        cleanup="serving/hf-vllm-completion/cleanup.py",
-    ),
-    Example(
-        name="serving/kserve-keda-autoscaling",
-        steps=[
-            Step(
-                "script",
-                "serving/kserve-keda-autoscaling/apply.py",
-                extract_run_ids=False,
-            )
-        ],
-        phase=1,
-        opt_in="include_keda",
-        cleanup="serving/kserve-keda-autoscaling/cleanup.py",
-    ),
-    Example(
-        name="serving/minimal-example-shadow-deployment",
-        steps=[
-            Step(
-                "script",
-                "serving/minimal-example-shadow-deployment/apply.py",
-                extract_run_ids=False,
-            )
-        ],
-        phase=1,
-        opt_in="include_shadow",
-        cleanup="serving/minimal-example-shadow-deployment/cleanup.py",
-    ),
-    Example(
-        name="notebooks/mnist-vae",
-        steps=[
-            Step(
-                "script",
-                "notebooks/mnist-vae/run_training.py",
-                extra_args=["--max_epochs", "3"],
-                extract_run_ids=False,
-            ),
-            Step(
-                "notebook",
-                "notebooks/mnist-vae/visualizations.ipynb",
-                extract_run_ids=False,
-            ),
-        ],
-        phase=1,
-        opt_in="include_pytorch",
-    ),
-    Example(
-        name="mcp-servers/deploy-upstream-mcp-server",
-        steps=[
-            Step(
-                "notebook",
-                "mcp-servers/deploy-upstream-mcp-server/fetch-server.ipynb",
-                extract_run_ids=False,
-            )
-        ],
-        phase=1,
-        cleanup="mcp-servers/deploy-upstream-mcp-server/.ci/cleanup.py",
-        required_env=["MCP_API_KEY", "PROKUBE_DOMAIN"],
-        required_resources=["mcpservers.toolhive.stacklok.dev"],
-    ),
-    Example(
-        name="mcp-servers/build-custom-mcp-server",
-        steps=[
-            Step(
-                "notebook",
-                "mcp-servers/build-custom-mcp-server/markdown-notes.ipynb",
-                extract_run_ids=False,
-            )
-        ],
-        phase=1,
-        cleanup="mcp-servers/build-custom-mcp-server/.ci/cleanup.py",
-        required_env=["MCP_API_KEY", "PROKUBE_DOMAIN"],
-        required_resources=["mcpservers.toolhive.stacklok.dev"],
-    ),
-    Example(
-        name="sandboxes/parallel-sandboxes",
-        steps=[
-            Step(
-                "notebook",
-                "sandboxes/parallel-sandboxes/parallel-sandboxes.ipynb",
-                extract_run_ids=False,
-            )
-        ],
-        phase=1,
-        opt_in="include_sandboxes",
-        cleanup="sandboxes/parallel-sandboxes/.ci/cleanup.py",
-        env_mutating=True,
-    ),
-    Example(
-        name="sandboxes/langgraph-data-analysis",
-        steps=[
-            Step(
-                "notebook",
-                "sandboxes/langgraph-data-analysis/langgraph-data-analysis.ipynb",
-                extract_run_ids=False,
-            )
-        ],
-        phase=1,
-        opt_in="include_sandboxes",
-        cleanup="sandboxes/langgraph-data-analysis/.ci/cleanup.py",
-        env_mutating=True,
-    ),
-    Example(
-        name="sandboxes/mcp-server",
-        steps=[
-            Step(
-                "notebook",
-                "sandboxes/mcp-server/sandbox-mcp.ipynb",
-                extract_run_ids=False,
-            )
-        ],
-        phase=1,
-        opt_in="include_sandboxes",
-        cleanup="sandboxes/mcp-server/.ci/cleanup.py",
-        required_resources=["mcpservers.toolhive.stacklok.dev"],
-        env_mutating=True,
-    ),
-    Example(
-        name="sandboxes/claude-code-worker",
-        steps=[
-            Step(
-                "notebook",
-                "sandboxes/claude-code-worker/claude-code-worker.ipynb",
-                extract_run_ids=False,
-            )
-        ],
-        phase=1,
-        opt_in="include_claude_code",
-        cleanup="sandboxes/claude-code-worker/.ci/cleanup.py",
-        env_mutating=True,
-    ),
-    # ── Phase 2: pipeline submissions (return fast; KFP runs polled in Phase 4)
-    Example(
-        name="mlflow/mobile-price-classification",
-        steps=[
-            Step(
-                "notebook",
-                "mlflow/mobile-price-classification/mlflow-mobile-price-classification.ipynb",
-            )
-        ],
-        phase=2,
-        mlflow_dependent=True,
-    ),
-    Example(
-        name="pipelines/lightweight-components",
-        steps=[
-            Step(
-                "notebook",
-                "pipelines/lightweight-components/mobile-price-classifications.ipynb",
-            )
-        ],
-        phase=2,
-    ),
-    Example(
-        name="pipelines/lightweight-python-package",
-        steps=[
-            Step("script", "pipelines/lightweight-python-package/submit-cluster.py")
-        ],
-        phase=2,
-    ),
-    Example(
-        name="pipelines/minimal-container-components",
-        steps=[
-            Step("script", "pipelines/minimal-container-components/submit-cluster.py")
-        ],
-        phase=2,
-    ),
-    # ── Phase 3: MLflow KServe ISVCs (need model registered by Phase 2) ──────
-    Example(
-        name="serving/mlflow-kserve-minimal",
-        steps=[
-            Step(
-                "script",
-                "serving/mlflow-kserve-minimal/apply.py",
-                extract_run_ids=False,
-            )
-        ],
-        phase=3,
-        mlflow_dependent=True,
-        api_key_dependent=True,
-        cleanup="serving/mlflow-kserve-minimal/cleanup.py",
-    ),
-    Example(
-        name="serving/mlflow-kserve-inference-protocols",
-        steps=[
-            Step(
-                "script",
-                "serving/mlflow-kserve-inference-protocols/apply.py",
-                extract_run_ids=False,
-            )
-        ],
-        phase=3,
-        mlflow_dependent=True,
-        api_key_dependent=True,
-        cleanup="serving/mlflow-kserve-inference-protocols/cleanup.py",
-    ),
-]
-
-# Cleanup scripts for resources not covered by an Example entry above. Only
-# add a path here for a resource CI itself creates — hparam-tuning/minimal-mnist
-# has no registered Example (it's a manual `kubectl apply` walkthrough), so its
-# cleanup.py doesn't belong here: running it unconditionally on every CI run
-# would delete a same-named Katib Experiment a user started manually in the
-# shared namespace.
-_EXTRA_CLEANUP_PATHS: list[str] = []
-
-
-def _select_examples(prefixes: list[str]) -> list[Example]:
-    """Return the examples whose name is, or lies under, one of `prefixes`."""
-    paths = [prefix.rstrip("/") for prefix in prefixes]
-    return [
-        ex
-        for ex in _EXAMPLES
-        if any(ex.name == path or ex.name.startswith(path + "/") for path in paths)
-    ]
-
-
 # ── Helpers ───────────────────────────────────────────────────────────────────
-
-
-def _namespace() -> str:
-    with open("/var/run/secrets/kubernetes.io/serviceaccount/namespace") as fh:
-        return fh.read().strip()
 
 
 def _script_cwd(script_path: Path) -> Path:
@@ -731,7 +392,7 @@ class _Context:
     poll_results: dict[str, str]
     poll_errors: dict[str, str]
     cancel_event: threading.Event
-    examples: list[Example] = field(default_factory=lambda: _EXAMPLES)
+    examples: list[Example] = field(default_factory=lambda: EXAMPLES)
     running: set[str] = field(default_factory=set)
     running_lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -926,7 +587,7 @@ def _print_report(
     print()
 
 
-def _print_dry_run(examples: list[Example] = _EXAMPLES) -> None:
+def _print_dry_run(examples: list[Example] = EXAMPLES) -> None:
     by_phase: dict[int, list[str]] = {}
     for ex in examples:
         label = ex.name
@@ -940,6 +601,8 @@ def _print_dry_run(examples: list[Example] = _EXAMPLES) -> None:
             label += f"  (${var})"
         for resource in ex.required_resources:
             label += f"  (requires {resource})"
+        for secret in ex.secrets:
+            label += f"  (Secret {secret})"
         if ex.env_mutating:
             label += "  (env-mutating, runs first in its phase)"
         by_phase.setdefault(ex.phase, []).append(label)
@@ -955,207 +618,6 @@ def _print_dry_run(examples: list[Example] = _EXAMPLES) -> None:
             print(f"    {label}")
     print("  Phase 4: KFP run polling")
     print("  Phase 5: cleanup")
-
-
-# ── Pre-flight ────────────────────────────────────────────────────────────────
-
-
-def _check_mlflow_credentials() -> tuple[bool, str]:
-    """Return (ok, reason). Checks secret existence then validates with MLflow API."""
-    import base64 as _b64
-    import json as _json
-    import urllib.error
-    import urllib.request
-
-    ns = _namespace()
-    r = subprocess.run(
-        ["kubectl", "get", "secret", "mlflow-credentials", "-n", ns, "-o", "json"],
-        capture_output=True,
-        text=True,
-    )
-    if r.returncode != 0:
-        return False, (
-            "mlflow-credentials secret not found — run the interactive "
-            "credential setup cell first"
-        )
-    try:
-        data = _json.loads(r.stdout)["data"]
-        uri = _b64.b64decode(data["MLFLOW_TRACKING_URI"]).decode().rstrip("/")
-        username = _b64.b64decode(data["MLFLOW_TRACKING_USERNAME"]).decode()
-        password = _b64.b64decode(data["MLFLOW_TRACKING_PASSWORD"]).decode()
-    except KeyError as exc:
-        return (
-            False,
-            f"mlflow-credentials secret is missing key {exc} — re-run the "
-            "interactive credential setup cell",
-        )
-
-    if not re.match(r"^https?://", uri):
-        return (
-            False,
-            f"mlflow-credentials secret has a malformed MLFLOW_TRACKING_URI "
-            f"({uri!r}) — re-run the interactive credential setup cell and "
-            "enter the full https://<domain>/mlflow URL",
-        )
-
-    creds = _b64.b64encode(f"{username}:{password}".encode()).decode()
-    try:
-        req = urllib.request.Request(
-            f"{uri}/api/2.0/mlflow/experiments/search?max_results=1",
-            headers={"Authorization": f"Basic {creds}"},
-        )
-        urllib.request.urlopen(req, timeout=8)
-        return True, "OK"
-    except urllib.error.HTTPError as exc:
-        if exc.code in (401, 403):
-            return False, (
-                "MLflow credentials are invalid or the PAT has expired — "
-                "re-run the interactive credential setup cell"
-            )
-        return (
-            False,
-            f"MLflow API returned HTTP {exc.code} — check MLFLOW_TRACKING_URI in the secret",
-        )
-    except Exception as exc:  # noqa: BLE001
-        return False, f"Could not reach MLflow at {uri}: {exc}"
-
-
-def _check_kserve_api_key() -> tuple[bool, str]:
-    """Check that headless CI has an inference API key."""
-    if os.environ.get("INFERENCE_SERVICE_API_KEY", "").strip():
-        return True, "OK"
-    return False, (
-        "INFERENCE_SERVICE_API_KEY is unset — export a model-serving API key "
-        "(ask your cluster admin, or use pkui if available) before running CI"
-    )
-
-
-def _unset_env(examples: list[Example] = _EXAMPLES) -> dict[str, str]:
-    """Return {variable: reason} for required environment variables that are unset."""
-    required = sorted({var for ex in examples for var in ex.required_env})
-    return {
-        var: f"{var} is unset — export it before running CI (see ci/README.md)"
-        for var in required
-        if not os.environ.get(var, "").strip()
-    }
-
-
-def _missing_resources(examples: list[Example] = _EXAMPLES) -> dict[str, str]:
-    """Return {resource: reason} for required resources the cluster does not serve.
-
-    Uses API discovery because notebook service accounts cannot read CRDs.
-    """
-    required = sorted(
-        {resource for ex in examples for resource in ex.required_resources}
-    )
-    if not required:
-        return {}
-    # Discovery exits non-zero when any aggregated API is unavailable, but
-    # still lists everything else, so stdout is used regardless.
-    r = subprocess.run(
-        ["kubectl", "api-resources", "-o", "name"], capture_output=True, text=True
-    )
-    served = set(r.stdout.split())
-    missing: dict[str, str] = {}
-    for resource in required:
-        if resource in served:
-            continue
-        reason = f"{resource} is not available in this cluster (CRD not installed)"
-        if r.returncode != 0:
-            reason += f"; API discovery reported: {r.stderr.strip()}"
-        missing[resource] = reason
-    return missing
-
-
-def _check_prerequisites(
-    examples: list[Example] = _EXAMPLES,
-) -> tuple[dict[str, tuple[bool, str]], dict[str, str]]:
-    """Run credential and cluster checks, printing their outcome.
-
-    Returns ({check: (ok, reason)}, {missing resource or variable: reason}). Shared by
-    `_preflight` (real runs) and `--dry-run` so contributors can see what
-    would be skipped before committing to a full run.
-    """
-    # Unchecked prerequisites count as met: no selected example depends on them.
-    mlflow_ok, mlflow_reason = True, ""
-    if any(ex.mlflow_dependent for ex in examples):
-        print("Pre-flight: checking MLflow credentials...")
-        mlflow_ok, mlflow_reason = _check_mlflow_credentials()
-        if mlflow_ok:
-            print("  [OK] MLflow credentials valid")
-        else:
-            print(f"  [SKIP] {mlflow_reason}")
-
-    api_key_ok, api_key_reason = True, ""
-    if any(ex.api_key_dependent for ex in examples):
-        print("Pre-flight: checking kserve API key...")
-        api_key_ok, api_key_reason = _check_kserve_api_key()
-        if api_key_ok:
-            print("  [OK] INFERENCE_SERVICE_API_KEY is set")
-        else:
-            print(f"  [SKIP] {api_key_reason}")
-
-    unset = _unset_env(examples)
-    required_env = sorted({var for ex in examples for var in ex.required_env})
-    if required_env:
-        print("Pre-flight: checking required environment variables...")
-    for var in required_env:
-        if var in unset:
-            print(f"  [SKIP] {unset[var]}")
-        else:
-            print(f"  [OK] {var} is set")
-
-    missing = _missing_resources(examples)
-    required_resources = sorted(
-        {resource for ex in examples for resource in ex.required_resources}
-    )
-    if required_resources:
-        print("Pre-flight: checking required cluster resources...")
-    for resource in required_resources:
-        if resource in missing:
-            print(f"  [SKIP] {missing[resource]}")
-        else:
-            print(f"  [OK] {resource} is available")
-
-    checks = {
-        "mlflow": (mlflow_ok, mlflow_reason),
-        "api_key": (api_key_ok, api_key_reason),
-    }
-    return checks, {**missing, **unset}
-
-
-def _skip_reason(
-    ex: Example, checks: dict[str, tuple[bool, str]], missing: dict[str, str]
-) -> str | None:
-    for name in [*ex.required_resources, *ex.required_env]:
-        if name in missing:
-            return missing[name]
-    for check, dependent in (
-        ("mlflow", ex.mlflow_dependent),
-        ("api_key", ex.api_key_dependent),
-    ):
-        ok, reason = checks[check]
-        if dependent and not ok:
-            return reason
-    return None
-
-
-def _preflight(
-    results: dict[str, Result], examples: list[Example] = _EXAMPLES
-) -> None:
-    """Validate CI dependencies, credentials, and required cluster resources.
-
-    Examples whose prerequisites are unavailable are recorded as SKIP in
-    `results`.
-    """
-    _require_ci_dependencies()
-    _ensure_pk_helpers()
-
-    checks, missing = _check_prerequisites(examples)
-    for ex in examples:
-        reason = _skip_reason(ex, checks, missing)
-        if reason:
-            results[ex.name] = Result(name=ex.name, status="SKIP", error=reason)
 
 
 # ── Phases ────────────────────────────────────────────────────────────────────
@@ -1280,36 +742,28 @@ def _phase5_cleanup(cleanup_scripts: list[Path]) -> None:
 def run_all(
     timeout_notebook: int = 1800,
     timeout_pipeline: int = 3600,
-    include_keda: bool = False,
-    include_pytorch: bool = False,
-    include_shadow: bool = False,
-    include_sandboxes: bool = False,
-    include_claude_code: bool = False,
+    opts: dict[str, bool] | None = None,
     dry_run: bool = False,
     max_workers: int = 8,
     only: list[str] | None = None,
 ) -> dict[str, Result]:
     root = _REPO_ROOT
     results: dict[str, Result] = {}
-    examples = _select_examples(only) if only else _EXAMPLES
+    examples = select_examples(only) if only else EXAMPLES
+    opts = opts or {}
+    in_run = examples_in_run(only, opts)
 
     if dry_run:
-        _check_prerequisites(examples)
+        check_prerequisites(in_run)
         print()
         _print_dry_run(examples)
         return results
 
-    _preflight(results, examples)
+    for name, reason in preflight(in_run).items():
+        results[name] = Result(name=name, status="SKIP", error=reason)
 
-    opts = {
-        "include_keda": include_keda,
-        "include_pytorch": include_pytorch,
-        "include_shadow": include_shadow,
-        "include_sandboxes": include_sandboxes,
-        "include_claude_code": include_claude_code,
-    }
-    cleanup_scripts = [root / ex.cleanup for ex in examples if ex.cleanup] + [
-        root / p for p in _EXTRA_CLEANUP_PATHS
+    cleanup_scripts = [root / ex.cleanup for ex in in_run if ex.cleanup] + [
+        root / p for p in EXTRA_CLEANUP_PATHS
     ]
     poll_results: dict[str, str] = {}
     poll_errors: dict[str, str] = {}
@@ -1431,40 +885,10 @@ if __name__ == "__main__":
         default=3600,
         help="KFP run poll timeout in seconds (default: 3600)",
     )
-    parser.add_argument(
-        "--include-keda",
-        action="store_true",
-        help="Include KEDA autoscaling example (opt-in; requires KEDA in the cluster; runs on CPU)",
-    )
-    parser.add_argument(
-        "--include-shadow",
-        action="store_true",
-        help=(
-            "Include minimal-example-shadow-deployment (opt-in; "
-            "requires CrunchyData postgres-operator; Istio VirtualService not tested)"
-        ),
-    )
-    parser.add_argument(
-        "--include-pytorch",
-        action="store_true",
-        help="Include pytorch_lightning examples (opt-in; requires pytorch in the notebook image)",
-    )
-    parser.add_argument(
-        "--include-sandboxes",
-        action="store_true",
-        help=(
-            "Include the sandbox examples except Claude Code (opt-in; requires "
-            "sandboxes in the cluster and a Lab with sandbox access)"
-        ),
-    )
-    parser.add_argument(
-        "--include-claude-code",
-        action="store_true",
-        help=(
-            "Include sandboxes/claude-code-worker (opt-in; as --include-sandboxes, "
-            "plus the Secret anthropic-api-key; calls the Anthropic API)"
-        ),
-    )
+    for dest, help_text in OPT_INS.items():
+        parser.add_argument(
+            f"--{dest.replace('_', '-')}", dest=dest, action="store_true", help=help_text
+        )
     parser.add_argument(
         "--only",
         action="append",
@@ -1500,38 +924,37 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     for prefix in args.only or []:
-        if not _select_examples([prefix]):
+        if not select_examples([prefix]):
             parser.error(f"--only {prefix} matches no example")
 
     if args.interactive:
         from interactive import prompt_for_prerequisites
 
-        examples = [
-            ex
-            for ex in (_select_examples(args.only) if args.only else _EXAMPLES)
-            if not ex.opt_in or getattr(args, ex.opt_in)
-        ]
+        # Fail before the prompts rather than after them.
+        if not args.dry_run:
+            require_ci_dependencies()
+
+        examples = examples_in_run(args.only, vars(args))
         env_names = {var for ex in examples for var in ex.required_env}
         if any(ex.api_key_dependent for ex in examples):
             env_names.add("INFERENCE_SERVICE_API_KEY")
-        # A dry run must not create the secret.
+        # A dry run must not create Secrets, so it skips both offers.
         needs_mlflow = not args.dry_run and any(
             ex.mlflow_dependent for ex in examples
         )
         if needs_mlflow:
-            _ensure_pk_helpers()
+            ensure_pk_helpers()
+        secrets = {} if args.dry_run else {
+            name: key for ex in examples for name, key in ex.secrets.items()
+        }
         prompt_for_prerequisites(
-            env_names, _check_mlflow_credentials if needs_mlflow else None
+            env_names, check_mlflow_credentials if needs_mlflow else None, secrets
         )
 
     results = run_all(
         timeout_notebook=args.timeout_notebook,
         timeout_pipeline=args.timeout_pipeline,
-        include_keda=args.include_keda,
-        include_shadow=args.include_shadow,
-        include_pytorch=args.include_pytorch,
-        include_sandboxes=args.include_sandboxes,
-        include_claude_code=args.include_claude_code,
+        opts={dest: getattr(args, dest) for dest in OPT_INS},
         dry_run=args.dry_run,
         max_workers=args.max_workers,
         only=args.only,
