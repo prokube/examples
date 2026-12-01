@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from collections.abc import Callable, Iterable
 from getpass import getpass
 
@@ -53,7 +55,17 @@ def _offer_mlflow_setup(check_mlflow: Callable[[], tuple[bool, str]]) -> None:
         return
     print(f"MLflow: {reason}")
     answer = input("Create or replace the mlflow-credentials secret now? [y/N] ")
-    if answer.strip().lower() == "y":
-        from pk_helpers import setup_mlflow_credentials
-
-        setup_mlflow_credentials(rerun=True)
+    if answer.strip().lower() != "y":
+        return
+    # A new interpreter can import pk_helpers even if run_all.py installed it
+    # after this process started.
+    setup = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from pk_helpers.mlflow_credentials import main; main()",
+            "--rerun",
+        ]
+    )
+    if setup.returncode != 0:
+        print("MLflow setup failed, so the MLflow examples will be skipped")
