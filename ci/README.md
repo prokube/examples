@@ -14,8 +14,10 @@ python -m pip install -e ".[ci]"
 python ci/run_all.py --interactive
 ```
 
-`--interactive` asks for each unset environment variable listed below and
-offers to create the `mlflow-credentials` secret if it is missing or invalid.
+`--interactive` asks for each unset environment variable listed below that the
+examples in this run need, and offers to create the `mlflow-credentials`
+secret if they need it and it is missing or invalid. `--only` and the opt-in
+flags decide which examples are in the run.
 The answers apply to this run only and are not written to disk. An empty
 answer leaves a variable unset, so CI skips the examples that need it.
 

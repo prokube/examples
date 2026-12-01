@@ -16,16 +16,18 @@ _ENV_HINTS = {
 
 
 def prompt_for_prerequisites(
-    env_names: Iterable[str], check_mlflow: Callable[[], tuple[bool, str]]
+    env_names: Iterable[str],
+    check_mlflow: Callable[[], tuple[bool, str]] | None,
 ) -> None:
-    """Ask for unset variables and offer to create the MLflow secret.
+    """Ask for unset variables and, given ``check_mlflow``, offer to create the MLflow secret.
 
     Answers only go into this process's environment, which the examples
     inherit. An empty answer leaves a variable unset, so preflight skips the
     examples that need it.
     """
     _prompt_for_env(env_names)
-    _offer_mlflow_setup(check_mlflow)
+    if check_mlflow is not None:
+        _offer_mlflow_setup(check_mlflow)
     print()
 
 
