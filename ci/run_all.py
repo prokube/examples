@@ -1514,7 +1514,12 @@ if __name__ == "__main__":
         env_names = {var for ex in examples for var in ex.required_env}
         if any(ex.api_key_dependent for ex in examples):
             env_names.add("INFERENCE_SERVICE_API_KEY")
-        needs_mlflow = any(ex.mlflow_dependent for ex in examples)
+        # A dry run must not create the secret.
+        needs_mlflow = not args.dry_run and any(
+            ex.mlflow_dependent for ex in examples
+        )
+        if needs_mlflow:
+            _ensure_pk_helpers()
         prompt_for_prerequisites(
             env_names, _check_mlflow_credentials if needs_mlflow else None
         )
