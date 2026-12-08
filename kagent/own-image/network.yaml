@@ -1,4 +1,5 @@
-# The only host the workflow may fetch, besides the agent's model.
+# The only hosts the workflow may fetch, besides the agent's model.
+# www.prokube.ai redirects to prokube.ai.
 apiVersion: api.kagent.dev/v1alpha3
 kind: EgressPolicy
 metadata:
@@ -6,3 +7,4 @@ metadata:
 spec:
   destinations:
   - origin: https://prokube.ai
+  - origin: https://www.prokube.ai
