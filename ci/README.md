@@ -18,8 +18,9 @@ python ci/run_all.py --interactive
 `--interactive` asks for each unset environment variable listed below that the
 examples in this run need. Except with `--dry-run`, it also offers to create
 the Secrets they need: `mlflow-credentials` if it is missing or invalid, and
-`anthropic-api-key` with `--include-claude-code`. The variables apply to this
-run only and are not written to disk, while the Secrets stay in the workspace.
+the provider-key Secrets `anthropic-api-key` and `openai-api-key` of the
+examples in the run. The variables apply to this run only and are not written
+to disk, while the Secrets stay in the workspace.
 An empty answer leaves a variable unset, so CI skips the examples that need
 it.
 
@@ -58,6 +59,14 @@ access (**Allow access to sandboxes** under **Configurations**);
 `--include-claude-code` also needs the Secret `anthropic-api-key` described in
 `sandboxes/claude-code-worker/claude-code-worker.ipynb`, which `--interactive`
 offers to create.
+The kagent notebooks run with `--include-kagent` and need kagent 1.0 in the
+cluster, `PROKUBE_DOMAIN`, `A2A_API_KEY`, an API key with **Authorization:
+Bearer** and **All A2A agents**, and `KAGENT_MODEL_CONFIG`, a model
+configuration with tool calling from **Models** on the Agents page.
+`01-06-fundamentals` also needs ToolHive; `07-09-integrations` the Secrets
+`anthropic-api-key` and `openai-api-key` (it skips the tracing cells, which
+need setup in the UI); `10-own-image` `KAGENT_OWN_IMAGE`, an image built as in
+`kagent/10-own-image/README.md` and pinned by digest.
 Examples with unavailable prerequisites are reported as skipped. Run
 `python ci/run_all.py --help` for timeout and opt-in options.
 

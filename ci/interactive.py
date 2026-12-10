@@ -15,7 +15,12 @@ _ENV_HINTS = {
     "MCP_API_KEY": "API key with access to all MCP servers in the workspace",
     "A2A_API_KEY": "API key with access to all agents in the workspace",
     "ANTHROPIC_API_KEY": "Anthropic API key from the Anthropic Console",
+    "OPENAI_API_KEY": "OpenAI API key from the OpenAI Platform",
+    "KAGENT_MODEL_CONFIG": "model configuration name from Agents > Models",
+    "KAGENT_OWN_IMAGE": "langgraph-researcher image pinned by digest",
 }
+# Not credentials, so they are echoed.
+_PLAIN = {"PROKUBE_DOMAIN", "KAGENT_MODEL_CONFIG", "KAGENT_OWN_IMAGE"}
 
 
 def prompt_for_prerequisites(
@@ -45,9 +50,7 @@ def _prompt_for_env(env_names: Iterable[str]) -> None:
             print(f"{name} is already set")
             continue
         prompt = f"{name} ({_ENV_HINTS.get(name, 'leave empty to skip')}): "
-        value = (
-            input(prompt) if name == "PROKUBE_DOMAIN" else _masked_input(prompt)
-        ).strip()
+        value = (input(prompt) if name in _PLAIN else _masked_input(prompt)).strip()
         if value:
             os.environ[name] = value
         else:
