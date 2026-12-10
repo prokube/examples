@@ -30,6 +30,16 @@ summary.
 - [`network.yaml`](./network.yaml) allows `https://prokube.ai`. The agent can
   reach its model and this host, nothing else.
 
+## Test
+
+After changing the workflow, run the tests in [`tests/`](./tests/). They use a
+stand-in model and web page, so they need no cluster or API key:
+
+```bash
+pip install -r langgraph-researcher/requirements.txt pytest
+PYTHONPATH=langgraph-researcher pytest tests
+```
+
 ## Build
 
 ```bash

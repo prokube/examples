@@ -27,6 +27,10 @@ kubectl apply -f anthropic-model.yaml
 The agent never sees the key: the platform adds it to the model requests on
 their way out.
 
+The later examples give the agent tools, so the model must support tool
+calling. For a model you deploy on the **LLM Serving** page, turn it on as
+described in [Enable Tool Calling for Agents](https://prokube.ai/docs/development/agentops/llm_serving.html#enable-tool-calling-for-agents).
+
 ## Deploy
 
 In the UI, select **Create agent**, enter the name and instructions, and pick
