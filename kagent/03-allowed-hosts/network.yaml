@@ -1,0 +1,10 @@
+# The only hosts the agent's shell may reach, besides its model and MCP
+# servers.
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: analyst-network
+spec:
+  destinations:
+  - origin: https://pypi.org
+  - origin: https://api.open-meteo.com

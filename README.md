@@ -58,9 +58,9 @@ Some examples require a minimum prokube platform version. If an example is not l
 
 | Example | Min platform version | Notes |
 |---|---|---|
-| `kagent` | not released yet | Requires kagent 1.0 on Agent Substrate; `agent-with-mcp` and `multi-agent` also need MCP servers |
+| `kagent` | not released yet | Requires kagent 1.0 on Agent Substrate; `05-agent-with-mcp` and `06-multi-agent` also need MCP servers |
 | `mcp-servers` | v1.9.0 | Requires MCP servers / ToolHive support |
-| `sandboxes` | not released yet | Requires sandboxes (Agent Substrate); `mcp-server` also needs MCP servers |
+| `sandboxes` | v1.10.0 | Requires sandboxes (Agent Substrate); `mcp-server` also needs MCP servers |
 | `serving/minimal-s3-model` | v1.7.0 | Requires s3creds secret with KServe support |
 
 ## CI
