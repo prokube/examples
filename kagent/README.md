@@ -50,6 +50,15 @@ Each example works on the [Agents page](/pkui/kagent) of the prokube UI or with
 `kubectl`. The `kubectl` steps run from a prokube Lab terminal; from another
 terminal, add `-n <workspace>` to each command.
 
+Or run them from a notebook in a prokube Lab. The notebooks deploy the same
+manifests and chat with the agents:
+
+| Notebook | Examples |
+|---|---|
+| [`01-06-fundamentals.ipynb`](./01-06-fundamentals.ipynb) | 01–06 |
+| [`07-09-integrations.ipynb`](./07-09-integrations.ipynb) | 07–09 |
+| [`10-own-image.ipynb`](./10-own-image.ipynb) | 10, with an image you built |
+
 ## How agents are built
 
 - **AgentTemplate**: what the agent does: model, instructions and tools.

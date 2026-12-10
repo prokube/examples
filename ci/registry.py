@@ -70,6 +70,10 @@ OPT_INS: dict[str, str] = {
         "Include sandboxes/claude-code-worker (opt-in; as --include-sandboxes, "
         "plus the Secret anthropic-api-key; calls the Anthropic API)"
     ),
+    "include_kagent": (
+        "Include the kagent notebooks (opt-in; requires kagent 1.0 and an A2A "
+        "API key; calls model APIs)"
+    ),
 }
 
 
@@ -258,6 +262,64 @@ EXAMPLES: list[Example] = [
         cleanup="sandboxes/claude-code-worker/.ci/cleanup.py",
         secrets={"anthropic-api-key": "ANTHROPIC_API_KEY"},
         env_mutating=True,
+    ),
+    Example(
+        name="kagent/01-06-fundamentals",
+        steps=[
+            Step(
+                "notebook",
+                "kagent/01-06-fundamentals.ipynb",
+                extract_run_ids=False,
+            )
+        ],
+        phase=1,
+        opt_in="include_kagent",
+        cleanup="kagent/.ci/cleanup_fundamentals.py",
+        required_env=["PROKUBE_DOMAIN", "A2A_API_KEY", "KAGENT_MODEL_CONFIG"],
+        required_resources=[
+            "agents.api.kagent.dev",
+            "mcpservers.toolhive.stacklok.dev",
+        ],
+    ),
+    Example(
+        name="kagent/07-09-integrations",
+        steps=[
+            Step(
+                "notebook",
+                "kagent/07-09-integrations.ipynb",
+                extract_run_ids=False,
+            )
+        ],
+        phase=1,
+        opt_in="include_kagent",
+        cleanup="kagent/.ci/cleanup_integrations.py",
+        required_env=["PROKUBE_DOMAIN", "A2A_API_KEY", "KAGENT_MODEL_CONFIG"],
+        required_resources=["agents.api.kagent.dev"],
+        secrets={
+            "anthropic-api-key": "ANTHROPIC_API_KEY",
+            "openai-api-key": "OPENAI_API_KEY",
+        },
+        env_mutating=True,
+    ),
+    Example(
+        name="kagent/10-own-image",
+        steps=[
+            Step(
+                "notebook",
+                "kagent/10-own-image.ipynb",
+                extract_run_ids=False,
+            )
+        ],
+        phase=1,
+        opt_in="include_kagent",
+        cleanup="kagent/.ci/cleanup_own_image.py",
+        required_env=[
+            "PROKUBE_DOMAIN",
+            "A2A_API_KEY",
+            "KAGENT_MODEL_CONFIG",
+            "KAGENT_OWN_IMAGE",
+        ],
+        required_resources=["agents.api.kagent.dev"],
     ),
     # ── Phase 2: pipeline submissions (return fast; KFP runs polled in Phase 4)
     Example(
