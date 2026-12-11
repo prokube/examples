@@ -12,6 +12,6 @@ spec:
         You are a coding assistant. Use your shell to run code and check
         your answers.
   harnessRef:
-    name: codex
+    name: codex-example
   egressPolicyRefs:
   - name: coder-network
