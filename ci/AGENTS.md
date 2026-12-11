@@ -62,7 +62,8 @@ scripts. [README.md](README.md) explains how to apply them.
 ## Cleanup
 
 - Cleanup scripts delete idempotently, never raise, and run only for the
-  examples in the run.
+  examples in the run that pass preflight. A skipped example never ran, so
+  it must not delete what a user created.
 - Do not delete Secrets listed in an example's `secrets`. The user created
   them and other examples may use them.
 

@@ -762,9 +762,9 @@ def run_all(
     for name, reason in preflight(in_run).items():
         results[name] = Result(name=name, status="SKIP", error=reason)
 
-    cleanup_scripts = [root / ex.cleanup for ex in in_run if ex.cleanup] + [
-        root / p for p in EXTRA_CLEANUP_PATHS
-    ]
+    cleanup_scripts = [
+        root / ex.cleanup for ex in in_run if ex.cleanup and ex.name not in results
+    ] + [root / p for p in EXTRA_CLEANUP_PATHS]
     poll_results: dict[str, str] = {}
     poll_errors: dict[str, str] = {}
     cancel_event = threading.Event()
