@@ -8,9 +8,10 @@ This example creates one coding agent on each.
 ## How it works
 
 - [`claude-harness.yaml`](./claude-harness.yaml) and
-  [`codex-harness.yaml`](./codex-harness.yaml) create the harnesses `claude`
-  and `codex` on the platform's shared workers. Create them once; any agent in
-  the workspace can use them.
+  [`codex-harness.yaml`](./codex-harness.yaml) create the harnesses
+  `claude-example` and `codex-example` on the platform's shared workers. Any
+  agent in the workspace can use them. The names keep them apart from
+  harnesses you create for your own agents.
 - [`coder-claude.yaml`](./coder-claude.yaml) and
   [`coder-codex.yaml`](./coder-codex.yaml) are the agents. Their instructions
   are inline instead of in a separate AgentTemplate.
