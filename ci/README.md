@@ -194,9 +194,9 @@ Resolve manifests relative to `__file__` so scripts also work standalone.
 Any example that creates Kubernetes resources (InferenceService, Deployment,
 Service, CRD instance, …) must have a `cleanup.py` in its directory or its
 `.ci/` folder.
-CI runs the cleanup scripts of the examples in the run that pass preflight in
-parallel in a `finally` block so they execute even on failure. A skipped
-example never ran, so its cleanup does not run either. This is best-effort: `_run_cleanup` gives each script a
+CI runs the cleanup scripts of the examples in the run in parallel in a
+`finally` block so they execute even on failure. Examples skipped in preflight
+never ran, so their cleanup is skipped too. This is best-effort: `_run_cleanup` gives each script a
 120s budget and does not fail CI on a non-zero exit or timeout (only a
 warning is logged) — cleanup failures are not treated as example failures.
 
