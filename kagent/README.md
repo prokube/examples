@@ -50,14 +50,28 @@ Each example works on the [Agents page](/pkui/kagent) of the prokube UI or with
 `kubectl`. The `kubectl` steps run from a prokube Lab terminal; from another
 terminal, add `-n <workspace>` to each command.
 
-Or run them from a notebook in a prokube Lab. The notebooks deploy the same
-manifests and chat with the agents:
+## Run the examples from notebooks
 
-| Notebook | Examples |
-|---|---|
-| [`01-06-fundamentals.ipynb`](./01-06-fundamentals.ipynb) | 01–06 |
-| [`07-09-integrations.ipynb`](./07-09-integrations.ipynb) | 07–09 |
-| [`10-own-image.ipynb`](./10-own-image.ipynb) | 10, with an image you built |
+In a prokube Lab, open a notebook from this folder. It applies the same
+manifests with `kubectl`, sends each agent a message and checks the answer:
+
+| Notebook | Examples | Also needs |
+|---|---|---|
+| [`01-06-fundamentals.ipynb`](./01-06-fundamentals.ipynb) | 01–06 | MCP servers enabled |
+| [`07-09-integrations.ipynb`](./07-09-integrations.ipynb) | 07–09 | Secrets `anthropic-api-key` and `openai-api-key` |
+| [`10-own-image.ipynb`](./10-own-image.ipynb) | 10 | An image you built, pinned by digest |
+
+All three ask for a model configuration (**Models** on the
+[Agents page](/pkui/kagent)), your prokube domain and an API key with
+**Authorization: Bearer** and **All A2A agents** from the
+[API Keys page](/pkui/ai-gateway/keys). Set `KAGENT_MODEL_CONFIG`,
+`PROKUBE_DOMAIN` and `A2A_API_KEY` to skip the prompts.
+
+The notebooks use the examples' resource names, so they update agents you
+created from the same manifests. Their cleanup cells are commented out. The
+agents call your models, which may cost money.
+
+[CI](../ci/README.md#running-ci) runs the notebooks with `--include-kagent`.
 
 ## How agents are built
 
