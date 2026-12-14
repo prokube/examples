@@ -7,7 +7,7 @@ backend that accepts OpenTelemetry traces over HTTP work the same way.
 
 ## Prerequisites
 
-- `simple-assistant` from [`01-basic-agent`](../01-basic-agent/).
+- `simple-assistant` from [`01-basic-agent`](../01-basic-agent/), deployed.
 - Tracing is available: the prokube UI shows **Tracing** under **Monitoring**.
 
 ## How it works
@@ -15,9 +15,8 @@ backend that accepts OpenTelemetry traces over HTTP work the same way.
 - [`collector.yaml`](./collector.yaml) is the workspace's trace collector, an
   `OpenTelemetryCollector` named `otel`. It forwards every trace it receives
   to its destinations, here MLflow. It signs in with a token from the Secret
-  `mlflow-tracing`; agents never see it. The collector is usually created in
-  the UI under **Monitoring** > **Tracing**; the file shows what the UI
-  creates.
+  `mlflow-tracing`; agents never see it. The UI creates the same collector
+  under **Monitoring** > **Tracing**.
 - [`network.yaml`](./network.yaml) is the EgressPolicy `otel-collector`. It
   lets agents send traces to the collector; the platform signs them in, so
   they need no credentials.
@@ -35,16 +34,14 @@ backend that accepts OpenTelemetry traces over HTTP work the same way.
    user with write access to the experiment.
 2. Store the MLflow login in the Secret `mlflow-tracing` under the key `auth`.
    The login is the base64 of `<mlflow-user>:<token>`, without the line breaks
-   `base64` adds to long values. In a terminal, paste the token when asked;
-   it is not shown:
+   `base64` adds to long values. In a prokube Lab terminal, paste the token
+   when asked; it is not shown:
 
    ```bash
    read -rs TOKEN && AUTH=$(printf '%s:%s' '<mlflow-user>' "$TOKEN" | base64 | tr -d '\n'); unset TOKEN
    ```
 
-   In the prokube UI, open the user menu, select **K8s Secrets**, then
-   **Add Secret**, and add the key `auth` with the output of `echo "$AUTH"` as
-   its value. Or from a Lab terminal, where the label makes the Secret
+   Then, in the same terminal, create the Secret. The label makes it
    selectable in the UI:
 
    ```bash
@@ -52,32 +49,38 @@ backend that accepts OpenTelemetry traces over HTTP work the same way.
    kubectl label secret mlflow-tracing prokube.ai/user-secret=true
    ```
 
-3. Create the collector. In the UI, open **Monitoring** > **Tracing**, select
-   **Create collector** and add one destination:
-   - name `mlflow`, endpoint `https://<your-prokube-domain>/mlflow`;
-   - header `Authorization` from the Secret `mlflow-tracing`, key `auth`, with
-     the prefix `Basic `;
-   - header `x-mlflow-experiment-id` with the experiment ID.
+   Or in the UI: open the user menu, select **K8s Secrets**, then
+   **Add Secret**, and add the key `auth` with the output of `echo "$AUTH"` as
+   its value.
 
-   The page then creates the EgressPolicy. With `kubectl`:
+3. Create the collector and its EgressPolicy:
 
    ```bash
    sed -e 's/PROKUBE_DOMAIN/<your-prokube-domain>/' -e 's/EXPERIMENT_ID/<experiment-id>/' collector.yaml | kubectl apply -f -
    kubectl apply -f network.yaml
    ```
 
+   Or in the UI: open **Monitoring** > **Tracing**, select
+   **Create collector** and add one destination:
+   - name `mlflow`, endpoint `https://<your-prokube-domain>/mlflow`;
+   - header `Authorization` from the Secret `mlflow-tracing`, key `auth`, with
+     the prefix `Basic `;
+   - header `x-mlflow-experiment-id` with the experiment ID.
+
+   The page creates the EgressPolicy as well.
+
 ## Turn on tracing for an agent
 
-In the UI, edit `simple-assistant`, and under **Runs on** create a harness
-with **Export traces** on.
-
-With `kubectl`, replace `WORKSPACE` with your workspace's name:
+Replace `WORKSPACE` with your workspace's name:
 
 ```bash
 sed 's/WORKSPACE/<workspace>/' harness.yaml | kubectl apply -f -
 kubectl apply -f agent.yaml
 kubectl wait --for=condition=Ready agent.api.kagent.dev/simple-assistant --timeout=5m
 ```
+
+Or in the UI: edit `simple-assistant`, and under **Runs on** create a harness
+with **Export traces** on.
 
 Prompts and answers are not recorded. To record them, turn on **Record
 prompts and answers** on the harness, or set

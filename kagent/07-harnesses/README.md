@@ -31,14 +31,14 @@ Claude Code needs an Anthropic model, Codex an OpenAI model that supports the
 Responses API. With your own provider key, the platform adds it on the way
 out, as in [`01-basic-agent`](../01-basic-agent/).
 
-In the UI, create the harnesses on the **Harnesses** tab and select one under
-**Runs on** when creating an agent.
-
 ## Deploy
 
 ```bash
 kubectl apply -f claude-harness.yaml -f codex-harness.yaml -f network.yaml
 ```
+
+Or in the UI: create the harnesses on the **Harnesses** tab, and select one
+under **Runs on** when you create an agent.
 
 Claude Code, with `anthropic-haiku`:
 

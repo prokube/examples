@@ -6,6 +6,11 @@ way out, so neither the model nor the agent's shell ever sees it. This example
 gives `analyst` from [`03-allowed-hosts`](../03-allowed-hosts/) a login for
 [httpbin.org](https://httpbin.org), a public test service.
 
+## Prerequisites
+
+- `analyst` with its allowed hosts from
+  [`03-allowed-hosts`](../03-allowed-hosts/), deployed.
+
 ## How it works
 
 - The login is in the Secret `demo-api-login`, labelled
@@ -30,14 +35,13 @@ gives `analyst` from [`03-allowed-hosts`](../03-allowed-hosts/) a login for
   unchanged.
 
 The same works for tokens, for example `prefix: "Bearer "` with a GitHub token
-for `https://api.github.com`. In the UI, add the host under **Network and
-credentials** and pick the Secret.
+for `https://api.github.com`.
 
 ## Deploy
 
-Deploy [`03-allowed-hosts`](../03-allowed-hosts/) first. A Basic login is the
-base64 of `user:password`, without the line breaks `base64` adds to long
-values. The commands can run again, for example after you change the login:
+A Basic login is the base64 of `user:password`, without the line breaks
+`base64` adds to long values. The commands can run again, for example after
+you change the login:
 
 ```bash
 CREDENTIALS=$(printf 'demo:s3cret' | base64 | tr -d '\n')
@@ -47,6 +51,9 @@ sed 's/MODEL_CONFIG/<model-config>/' template.yaml | kubectl apply -f -
 kubectl apply -f network.yaml
 kubectl wait --for=condition=Ready agent.api.kagent.dev/analyst --timeout=5m
 ```
+
+Or in the UI: add the host under **Network and credentials** on the agent and
+pick the Secret.
 
 ## Try it
 

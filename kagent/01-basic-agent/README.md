@@ -51,16 +51,16 @@ their way out.
 
 ## Deploy
 
-In the UI, select **Create agent**, enter the name and instructions, and pick
-the model.
-
-With `kubectl`, replace `MODEL_CONFIG` with the model's name:
+Replace `MODEL_CONFIG` with the model's name:
 
 ```bash
 sed 's/MODEL_CONFIG/<model-config>/' template.yaml | kubectl apply -f -
 kubectl apply -f agent.yaml
 kubectl wait --for=condition=Ready agent.api.kagent.dev/simple-assistant --timeout=5m
 ```
+
+Or in the UI: select **Create agent**, enter the name and instructions, and
+pick the model.
 
 ## Try it
 

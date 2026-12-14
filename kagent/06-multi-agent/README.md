@@ -1,7 +1,13 @@
 # Delegate to another agent
 
-This example lets a coordinator hand web research to `web-researcher` from
-[`05-agent-with-mcp`](../05-agent-with-mcp/).
+This example lets a coordinator hand web research to another agent,
+`web-researcher` from [`05-agent-with-mcp`](../05-agent-with-mcp/).
+
+## Prerequisites
+
+- The template `web-researcher` from
+  [`05-agent-with-mcp`](../05-agent-with-mcp/). The agent `web-researcher`
+  itself does not need to be running.
 
 ## How it works
 
@@ -18,20 +24,19 @@ tools:
 ```
 
 The coordinator hands the request to `web_researcher` with the built-in
-`transfer_to_agent` tool. The sub-agent runs with its own instructions and
-tools inside the coordinator's conversation, so it needs no agent of its own. In the UI, select the template under
-**Sub-agents** when you create the coordinator.
+`transfer_to_agent` tool. The sub-agent runs with the researcher's
+instructions and tools inside the coordinator's conversation.
 
 ## Deploy
-
-The coordinator needs the `web-researcher` template from
-[`05-agent-with-mcp`](../05-agent-with-mcp/).
 
 ```bash
 sed 's/MODEL_CONFIG/<model-config>/' template.yaml | kubectl apply -f -
 kubectl apply -f agent.yaml
 kubectl wait --for=condition=Ready agent.api.kagent.dev/research-coordinator --timeout=5m
 ```
+
+Or in the UI: when you create the coordinator, select the template
+`web-researcher` under **Sub-agents**.
 
 ## Try it
 
@@ -46,6 +51,11 @@ Include the source URL.
 
 The chat shows `transfer_to_agent`, the hand-over to `web_researcher`, and
 then its `fetch-example_fetch` call.
+
+With Claude models on kagent 1.0.2 and earlier, the first `transfer_to_agent`
+call fails with `empty agent_name` and the agent retries it right away. The
+answer is not affected; kagent 1.1 fixes this
+([kagent-dev/kagent#3389](https://github.com/kagent-dev/kagent/pull/3389)).
 
 ## Clean up
 
