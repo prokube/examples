@@ -1,0 +1,29 @@
+# The kagent runtime with trace export, as the harness form's Export traces
+# switch writes it. Every agent on this harness sends its traces to the
+# workspace collector. Replace WORKSPACE with your workspace's name.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: traced-example
+spec:
+  kagent: {}
+  env:
+  - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+    value: http://otel-collector.agentgateway-system.svc.cluster.local/WORKSPACE/v1/traces
+  - name: OTEL_EXPORTER_OTLP_TRACES_PROTOCOL
+    value: http/protobuf
+  # The platform replaces the placeholder with the agent's identity token.
+  - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+    value: Authorization=placeholder
+  # Each answer is its own trace, with the agent at the top.
+  - name: OTEL_PROPAGATORS
+    value: none
+  # SPAN_ONLY also records prompts and answers.
+  - name: OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT
+    value: NO_CONTENT
+  substrate:
+    workerPoolRef:
+      name: agents
+      namespace: ate-workers
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/

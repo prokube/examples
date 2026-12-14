@@ -1,0 +1,15 @@
+# Lets agents send traces to the collector. The platform signs them in, so
+# they need no credentials. Monitoring > Tracing creates the same EgressPolicy
+# with the collector.
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: otel-collector
+spec:
+  destinations:
+  - origin: http://otel-collector.agentgateway-system.svc.cluster.local
+    authentication:
+      header: Authorization
+      prefix: "Bearer "
+      actorJwt:
+        audiences: ["otel-collector"]

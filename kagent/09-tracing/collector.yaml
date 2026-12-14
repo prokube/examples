@@ -1,0 +1,107 @@
+# The workspace trace collector with one destination, MLflow. It is usually
+# created in the prokube UI under Monitoring > Tracing, which generates this
+# manifest. Replace PROKUBE_DOMAIN and EXPERIMENT_ID. The destinations are the
+# exporters at the end; another backend is another otlp_http exporter.
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: otel
+spec:
+  mode: deployment
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+      - ALL
+    readOnlyRootFilesystem: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  env:
+  - name: TRACE_MLFLOW__AUTHORIZATION
+    valueFrom:
+      secretKeyRef:
+        name: mlflow-tracing
+        key: auth
+  config:
+    extensions:
+      health_check:
+        endpoint: 0.0.0.0:13133
+        path: /
+    receivers:
+      otlp:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 410
+        spike_limit_mib: 100
+      transform/semantic:
+        error_mode: ignore
+        trace_statements:
+        - context: span
+          statements:
+          - set(span.parent_span_id, SpanID(0x0000000000000000)) where IsMatch(span.name, "^invoke_agent ")
+      filter/semantic:
+        error_mode: ignore
+        traces:
+          span:
+          - span.name == "a2a.request"
+          - IsMatch(span.name, "^(lf\\.a2a|a2a|kagent\\.runtime)\\.v1\\.")
+          - IsMatch(span.name, "^HTTP ")
+      transform/adk_call_llm_usage:
+        error_mode: ignore
+        trace_statements:
+        - context: span
+          conditions:
+          - instrumentation_scope.name == "gcp.vertex.agent" and span.name == "call_llm"
+          statements:
+          - delete_matching_keys(span.attributes, "^gen_ai\\.usage\\.")
+      transform/harness_native_genai:
+        error_mode: ignore
+        trace_statements:
+        - context: span
+          conditions:
+          - resource.attributes["kagent.genai.producer"] == "runtime" and not span.attributes["llm_request.context"] == "standalone"
+          statements:
+          - delete_matching_keys(span.attributes, "^gen_ai\\.(operation\\.name|system|request\\.model|response\\.finish_reasons|usage\\..*)$")
+      transform/adk_tool_content:
+        error_mode: ignore
+        trace_statements:
+        - context: span
+          statements:
+          - delete_matching_keys(span.attributes, "^gcp\\.vertex\\.agent\\.(tool_call_args|tool_response)$")
+      batch: {}
+    exporters:
+      otlp_http/mlflow:
+        endpoint: https://PROKUBE_DOMAIN/mlflow
+        headers:
+          Authorization: Basic ${env:TRACE_MLFLOW__AUTHORIZATION}
+          x-mlflow-experiment-id: "EXPERIMENT_ID"
+    service:
+      extensions:
+      - health_check
+      pipelines:
+        traces:
+          receivers:
+          - otlp
+          processors:
+          - memory_limiter
+          - transform/semantic
+          - filter/semantic
+          - transform/adk_call_llm_usage
+          - transform/harness_native_genai
+          - transform/adk_tool_content
+          - batch
+          exporters:
+          - otlp_http/mlflow

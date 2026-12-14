@@ -26,8 +26,11 @@ Example 05 uses the model from 01. Example 06 reuses the researcher from 05.
 
 ## Runtimes, integration and tracing
 
-These are optional topics, not a dependency chain. Example 07 uses the model
-setup from 01; examples 08 and 09 use its `simple-assistant`.
+These are optional topics, not a dependency chain. Example 07 runs Claude Code
+on `anthropic-haiku`, the model from
+[Your own Anthropic key](./01-basic-agent/README.md#your-own-anthropic-key) in
+01, and Codex on an OpenAI model. Examples 08 and 09 use `simple-assistant`
+from 01.
 
 | Example | What it shows |
 |---|---|
@@ -48,7 +51,9 @@ model configuration, but none of the other examples deployed.
 
 Each example works on the [Agents page](/pkui/kagent) of the prokube UI or with
 `kubectl`. The `kubectl` steps run from a prokube Lab terminal; from another
-terminal, add `-n <workspace>` to each command.
+terminal, add `-n <workspace>` to each command. Run them from the example's
+folder, for example `kagent/01-basic-agent`: they refer to its files by
+relative paths.
 
 ## Run the examples from notebooks
 

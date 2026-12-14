@@ -36,11 +36,13 @@ credentials** and pick the Secret.
 ## Deploy
 
 Deploy [`03-allowed-hosts`](../03-allowed-hosts/) first. A Basic login is the
-base64 of `user:password`:
+base64 of `user:password`, without the line breaks `base64` adds to long
+values. The commands can run again, for example after you change the login:
 
 ```bash
-kubectl create secret generic demo-api-login --from-literal=credentials="$(printf 'demo:s3cret' | base64)"
-kubectl label secret demo-api-login prokube.ai/sandbox-credential=true
+CREDENTIALS=$(printf 'demo:s3cret' | base64 | tr -d '\n')
+kubectl create secret generic demo-api-login --from-literal=credentials="$CREDENTIALS" --dry-run=client -o yaml | kubectl apply -f -
+kubectl label secret demo-api-login prokube.ai/sandbox-credential=true --overwrite
 sed 's/MODEL_CONFIG/<model-config>/' template.yaml | kubectl apply -f -
 kubectl apply -f network.yaml
 kubectl wait --for=condition=Ready agent.api.kagent.dev/analyst --timeout=5m
