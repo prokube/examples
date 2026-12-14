@@ -40,8 +40,9 @@ from 01.
 
 ## Advanced: your own runtime
 
-Build and publish a container image, then run it as an agent. This needs a
-model configuration, but none of the other examples deployed.
+Run a container image as an agent: the prebuilt one, or one you build and
+publish. This needs a model configuration, but none of the other examples
+deployed.
 
 | Example | What it shows |
 |---|---|
@@ -64,7 +65,7 @@ manifests with `kubectl`, sends each agent a message and checks the answer:
 |---|---|---|
 | [`01-06-fundamentals.ipynb`](./01-06-fundamentals.ipynb) | 01–06 | MCP servers enabled |
 | [`07-09-integrations.ipynb`](./07-09-integrations.ipynb) | 07–09 | Secrets `anthropic-api-key` and `openai-api-key` |
-| [`10-own-image.ipynb`](./10-own-image.ipynb) | 10 | An image you built, pinned by digest |
+| [`10-own-image.ipynb`](./10-own-image.ipynb) | 10 | Nothing else; set `KAGENT_OWN_IMAGE` to run your own image |
 
 All three ask for a model configuration (**Models** on the
 [Agents page](/pkui/kagent)), your prokube domain and an API key with

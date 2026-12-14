@@ -65,8 +65,9 @@ Bearer** and **All A2A agents**, and `KAGENT_MODEL_CONFIG`, a model
 configuration with tool calling from **Models** on the Agents page.
 `01-06-fundamentals` also needs ToolHive; `07-09-integrations` the Secrets
 `anthropic-api-key` and `openai-api-key` (it skips the tracing cells, which
-need setup in the UI); `10-own-image` `KAGENT_OWN_IMAGE`, an image built as in
-`kagent/10-own-image/README.md` and pinned by digest.
+need setup in the UI). `10-own-image` runs the prebuilt image from
+`kagent/10-own-image/harness.yaml`, or `KAGENT_OWN_IMAGE` if set, an image
+built as in `kagent/10-own-image/README.md` and pinned by digest.
 Examples with unavailable prerequisites are reported as skipped. Run
 `python ci/run_all.py --help` for timeout and opt-in options.
 
