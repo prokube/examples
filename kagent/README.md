@@ -36,7 +36,7 @@ from 01.
 |---|---|
 | [`07-harnesses`](./07-harnesses/) | Agents on Claude Code and Codex instead of the kagent runtime |
 | [`08-a2a-client`](./08-a2a-client/) | Calling an agent from your code with an API key |
-| [`09-tracing`](./09-tracing/) | Sending an agent's traces to MLflow or any OTLP backend |
+| [`09-tracing`](./09-tracing/) | Sending an agent's traces to MLflow or another tracing backend |
 
 ## Advanced: your own runtime
 
@@ -50,8 +50,12 @@ deployed.
 
 ## Run the examples
 
-Each example works on the [Agents page](/pkui/kagent) of the prokube UI or with
-`kubectl`. The `kubectl` steps run from a prokube Lab terminal; from another
+The examples use `kubectl`, which we recommend: the manifests can be reviewed,
+kept in version control and applied again. Most steps also work in the prokube
+UI, on the [Agents page](/pkui/kagent); the examples say where, after the
+`kubectl` steps.
+
+The `kubectl` steps run from a prokube Lab terminal; from another
 terminal, add `-n <workspace>` to each command. Run them from the example's
 folder, for example `kagent/01-basic-agent`: they refer to its files by
 relative paths.

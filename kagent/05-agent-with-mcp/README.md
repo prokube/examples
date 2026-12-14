@@ -1,8 +1,24 @@
 # Give an agent MCP tools
 
-This example gives an agent web access through MCP. It uses the Fetch server
-from [`mcp-servers/deploy-upstream-mcp-server`](../../mcp-servers/deploy-upstream-mcp-server/)
-and the model configuration from [`01-basic-agent`](../01-basic-agent/).
+This example gives an agent web access through MCP.
+
+Agents could also fetch pages with `wget` in their shell, but only from hosts
+you allow, as in [`03-allowed-hosts`](../03-allowed-hosts/), and they get raw
+HTML. An MCP server is a separate service for the whole workspace: here the
+Fetch server does the web access itself and returns pages as Markdown, so the
+agent needs no allowed hosts of its own. MCP servers suit tools that many
+agents share, or that need their own network access or credentials.
+
+## Prerequisites
+
+- MCP servers are enabled on your platform (the **MCP Servers** page is
+  available).
+- A model configuration with tool calling, from
+  [Choose a model](../01-basic-agent/README.md#choose-a-model) in
+  [`01-basic-agent`](../01-basic-agent/).
+- The Fetch server from
+  [`mcp-servers/deploy-upstream-mcp-server`](../../mcp-servers/deploy-upstream-mcp-server/).
+  [Deploy](#deploy) starts it if it is not running.
 
 ## How it works
 
@@ -21,8 +37,9 @@ tools:
     - fetch-example_fetch
 ```
 
-A tool name that `gateway-mcp` does not list is ignored: the agent is still
-Ready, but has no such tool.
+Check the tool name: if no MCP server offers it, the agent still starts, just
+without the tool. The command under [Deploy](#deploy) lists the available
+names.
 
 The agent reaches `gateway-mcp` with a workspace key that the platform adds on
 the way out; the agent never sees it.
@@ -43,14 +60,15 @@ kubectl get remotemcpservers.api.kagent.dev gateway-mcp \
   -o jsonpath='{.status.discoveredTools[*].name}{"\n"}'
 ```
 
-In the UI, create the agent and select the Fetch tool under **Tools**. With
-`kubectl`:
+Then create the agent:
 
 ```bash
 sed 's/MODEL_CONFIG/<model-config>/' template.yaml | kubectl apply -f -
 kubectl apply -f agent.yaml
 kubectl wait --for=condition=Ready agent.api.kagent.dev/web-researcher --timeout=5m
 ```
+
+Or in the UI: create the agent and select the Fetch tool under **Tools**.
 
 ## Try it
 

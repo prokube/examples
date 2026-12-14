@@ -2,8 +2,13 @@
 
 Every agent on the `default` harness has a shell of its own. To compute,
 transform data or call a command-line tool, it runs commands there. This
-example creates `analyst`, an agent that answers questions with its shell. It
-uses the model configuration from [`01-basic-agent`](../01-basic-agent/).
+example creates `analyst`, an agent that answers questions with its shell.
+
+## Prerequisites
+
+- A model configuration with tool calling, from
+  [Choose a model](../01-basic-agent/README.md#choose-a-model) in
+  [`01-basic-agent`](../01-basic-agent/).
 
 ## How it works
 

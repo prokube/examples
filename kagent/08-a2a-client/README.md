@@ -1,8 +1,12 @@
 # Call an agent from your code
 
 This example sends a message to an agent from outside the cluster, for example
-from an application, a CI job or another agent framework. It uses
-`simple-assistant` from [`01-basic-agent`](../01-basic-agent/).
+from an application, a CI job or another agent framework.
+
+## Prerequisites
+
+- `simple-assistant` from [`01-basic-agent`](../01-basic-agent/), deployed.
+- Python 3 with `pip`, on any machine that can reach your prokube domain.
 
 ## How it works
 

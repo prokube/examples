@@ -5,6 +5,10 @@ MCP servers. This example lets `analyst` from [`02-run-code`](../02-run-code/)
 read package data from PyPI and weather data from Open-Meteo, and nothing
 else.
 
+## Prerequisites
+
+- `analyst` from [`02-run-code`](../02-run-code/), deployed.
+
 ## How it works
 
 [`network.yaml`](./network.yaml) is an EgressPolicy with two hosts:
@@ -19,17 +23,15 @@ destinations:
 the agent does, including its shell. The platform's egress gateway enforces
 them; requests to any other host fail.
 
-In the UI, add the hosts under **Network and credentials** on the agent.
-Policies that several agents share are managed on the **Egress policies** tab.
-
 ## Deploy
-
-Deploy [`02-run-code`](../02-run-code/) first, then:
 
 ```bash
 kubectl apply -f network.yaml -f agent.yaml
 kubectl wait --for=condition=Ready agent.api.kagent.dev/analyst --timeout=5m
 ```
+
+Or in the UI: add the hosts under **Network and credentials** on the agent.
+Policies that several agents share are managed on the **Egress policies** tab.
 
 ## Try it
 
