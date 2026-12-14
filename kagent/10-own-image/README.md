@@ -11,9 +11,6 @@ summary.
 - Agents are enabled for your workspace (the [Agents page](/pkui/kagent) is available).
 - A model configuration in the workspace, for example one granted through the
   AI Gateway. Its name goes into `MODEL_CONFIG` below.
-- Docker to build the image, and a registry the agent workers can pull from:
-  a public one, or a private one your administrator has allowed for agent
-  images.
 
 ## How it works
 
@@ -23,42 +20,28 @@ summary.
 - [`langgraph-researcher/server.py`](./langgraph-researcher/server.py) serves
   the graph the way the platform expects: it loads its configuration at
   startup, answers on gRPC, and stores tasks in the platform.
-  It uses the `kagent-core` and `kagent-langgraph` packages. Their versions must
-  match the platform's kagent version (`1.0.0rc3` here).
-- [`harness.yaml`](./harness.yaml) runs the image. The image must be pinned by
-  digest. [`template.yaml`](./template.yaml) names the model.
+  It uses the `kagent-core` and `kagent-langgraph` packages;
+  [`requirements.txt`](./langgraph-researcher/requirements.txt) pins them to
+  the kagent release this example is tested with.
+- [`harness.yaml`](./harness.yaml) runs the image, pinned by digest. It uses
+  the prebuilt image of [`langgraph-researcher`](./langgraph-researcher/);
+  [Build your own image](#build-your-own-image) replaces it.
+  [`template.yaml`](./template.yaml) names the model.
 - [`network.yaml`](./network.yaml) allows `https://prokube.ai`. The agent can
   reach its model and this host, nothing else.
 
-## Test
-
-After changing the workflow, run the tests in [`tests/`](./tests/). They use a
-stand-in model and web page, so they need no cluster or API key:
-
-```bash
-pip install -r langgraph-researcher/requirements.txt pytest
-PYTHONPATH=langgraph-researcher pytest tests
-```
-
-## Build
-
-```bash
-docker build --platform linux/amd64 -t <registry>/langgraph-researcher:v1 ./langgraph-researcher
-docker push <registry>/langgraph-researcher:v1
-docker buildx imagetools inspect <registry>/langgraph-researcher:v1 --format '{{.Name}}@{{.Manifest.Digest}}'
-```
-
 ## Deploy
 
-Replace `IMAGE` with the digest reference printed above and `MODEL_CONFIG`
-with the model's name:
+Replace `MODEL_CONFIG` with the model's name:
 
 ```bash
-sed 's|IMAGE|<registry>/langgraph-researcher@sha256:<digest>|' harness.yaml | kubectl apply -f -
 sed 's/MODEL_CONFIG/<model-config>/' template.yaml | kubectl apply -f -
-kubectl apply -f network.yaml -f agent.yaml
+kubectl apply -f harness.yaml -f network.yaml -f agent.yaml
 kubectl wait --for=condition=Ready agent.api.kagent.dev/langgraph-researcher --timeout=5m
 ```
+
+If the agent stays not ready with `could not pull image`, your platform does
+not provide the prebuilt image yet. Build your own as described below.
 
 ## Try it
 
@@ -70,6 +53,53 @@ and ask:
 
 The answer is one sentence followed by `Source: https://prokube.ai`. Asking for
 `https://example.com` fails: that host is not allowed.
+
+## Change the workflow
+
+### Test
+
+After changing the workflow, run the tests in [`tests/`](./tests/). They use a
+stand-in model and web page, so they need no cluster or API key:
+
+```bash
+pip install -r langgraph-researcher/requirements.txt pytest
+PYTHONPATH=langgraph-researcher pytest tests
+```
+
+### Build your own image
+
+Push the image to a public registry: agent workers pull images without
+credentials.
+
+```bash
+export IMAGE=<registry>/langgraph-researcher:v1
+docker login <registry>
+```
+
+For a quick test without an account, use [ttl.sh](https://ttl.sh). Its images
+are public and expire after the time in the tag:
+
+```bash
+export IMAGE=ttl.sh/$(python3 -c 'import uuid; print(uuid.uuid4())')/langgraph-researcher:2h
+```
+
+Then build and push the image, and look up its digest. Labs use the
+`pk-builder` remote BuildKit service; outside a Lab, leave out
+`--builder pk-builder`:
+
+```bash
+docker buildx build --builder pk-builder --platform linux/amd64 --push -t "$IMAGE" langgraph-researcher
+export IMAGE_REF=$(docker buildx imagetools inspect "$IMAGE" --format '{{.Name}}@{{.Manifest.Digest}}')
+echo "$IMAGE_REF"
+```
+
+Run the agent on it, pinned by digest:
+
+```bash
+sed "s|image: .*|image: $IMAGE_REF|" harness.yaml | kubectl apply -f -
+```
+
+New conversations with `langgraph-researcher` run on your image.
 
 ## Clean up
 

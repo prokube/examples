@@ -313,12 +313,7 @@ EXAMPLES: list[Example] = [
         phase=1,
         opt_in="include_kagent",
         cleanup="kagent/.ci/cleanup_own_image.py",
-        required_env=[
-            "PROKUBE_DOMAIN",
-            "A2A_API_KEY",
-            "KAGENT_MODEL_CONFIG",
-            "KAGENT_OWN_IMAGE",
-        ],
+        required_env=["PROKUBE_DOMAIN", "A2A_API_KEY", "KAGENT_MODEL_CONFIG"],
         required_resources=["agents.api.kagent.dev"],
     ),
     # ── Phase 2: pipeline submissions (return fast; KFP runs polled in Phase 4)

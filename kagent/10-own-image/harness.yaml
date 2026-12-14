@@ -1,5 +1,6 @@
-# Runs your own image instead of the built-in agent runtime. The image must be
-# pinned by digest; replace IMAGE with the image you built.
+# Runs your own image instead of the built-in agent runtime, pinned by digest.
+# This is the prebuilt langgraph-researcher; to run an image you built,
+# replace it, as in the README.
 apiVersion: api.kagent.dev/v1alpha3
 kind: Harness
 metadata:
@@ -7,7 +8,7 @@ metadata:
 spec:
   byo: {}
   workload:
-    image: IMAGE
+    image: europe-west3-docker.pkg.dev/prokube/releases/langgraph-researcher:v2.0.0@sha256:0b7a63f3138d2dd2350346b171dbee2a76abbbf6eaa3eae7466f677e8ab0ff26
     command: ["python", "server.py"]
   substrate:
     workerPoolRef:

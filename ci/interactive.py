@@ -17,10 +17,9 @@ _ENV_HINTS = {
     "ANTHROPIC_API_KEY": "Anthropic API key from the Anthropic Console",
     "OPENAI_API_KEY": "OpenAI API key from the OpenAI Platform",
     "KAGENT_MODEL_CONFIG": "model configuration name from Agents > Models",
-    "KAGENT_OWN_IMAGE": "langgraph-researcher image pinned by digest",
 }
 # Not credentials, so they are echoed.
-_PLAIN = {"PROKUBE_DOMAIN", "KAGENT_MODEL_CONFIG", "KAGENT_OWN_IMAGE"}
+_PLAIN = {"PROKUBE_DOMAIN", "KAGENT_MODEL_CONFIG"}
 
 
 def prompt_for_prerequisites(
