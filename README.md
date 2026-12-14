@@ -31,6 +31,13 @@ Many serving examples include an `apply.py` (deploy + smoke-test) and a `cleanup
 (teardown of Kubernetes resources) alongside the notebook. These are used by the CI
 orchestrator and can also be run manually.
 
+## Links to the prokube UI
+
+The examples link to prokube pages by path, for example `/pkui/kagent` or
+`/mlflow/oidc/ui/auth`. These links work only when you open the examples in a
+prokube Lab. On GitHub or in a local clone, open the path on your prokube
+domain instead, for example `https://<your-prokube-domain>/pkui/kagent`.
+
 ## Note about storage
 Storage on Kubernetes is a complex topic and a deep dive is outside the scope of this repository. There are two types
 of storage you might encounter here — block and object storage.
