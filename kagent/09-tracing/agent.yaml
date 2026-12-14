@@ -1,0 +1,14 @@
+# simple-assistant from 01-basic-agent on the traced harness, with access to
+# the collector.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: simple-assistant
+spec:
+  template:
+    ref:
+      name: simple-assistant
+  harnessRef:
+    name: traced-example
+  egressPolicyRefs:
+  - name: otel-collector

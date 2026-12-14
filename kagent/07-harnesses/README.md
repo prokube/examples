@@ -5,6 +5,15 @@ the kagent runtime. The Claude and Codex harnesses run Anthropic's Claude Code
 and OpenAI's Codex instead, with the shell and file tools those agents bring.
 This example creates one coding agent on each.
 
+## Prerequisites
+
+- For Claude Code: the model configuration `anthropic-haiku` with your own
+  Anthropic key, from
+  [Your own Anthropic key](../01-basic-agent/README.md#your-own-anthropic-key)
+  in [`01-basic-agent`](../01-basic-agent/).
+- For Codex: your own OpenAI key, or an OpenAI model an administrator granted
+  through AI Gateway. [Deploy](#deploy) covers both.
+
 ## How it works
 
 - [`claude-harness.yaml`](./claude-harness.yaml) and
@@ -19,7 +28,7 @@ This example creates one coding agent on each.
   the agent's shell does, as in [`03-allowed-hosts`](../03-allowed-hosts/).
 
 Claude Code needs an Anthropic model, Codex an OpenAI model that supports the
-Responses API. Both use your own provider key; the platform adds it on the way
+Responses API. With your own provider key, the platform adds it on the way
 out, as in [`01-basic-agent`](../01-basic-agent/).
 
 In the UI, create the harnesses on the **Harnesses** tab and select one under
@@ -31,8 +40,7 @@ In the UI, create the harnesses on the **Harnesses** tab and select one under
 kubectl apply -f claude-harness.yaml -f codex-harness.yaml -f network.yaml
 ```
 
-Claude Code, with the Anthropic model configuration from
-[`01-basic-agent`](../01-basic-agent/):
+Claude Code, with `anthropic-haiku`:
 
 ```bash
 sed 's/ANTHROPIC_MODEL_CONFIG/anthropic-haiku/' coder-claude.yaml | kubectl apply -f -
@@ -74,25 +82,32 @@ its chat at `https://<your-prokube-domain>/pkui/kagent/<workspace>/coder-claude?
 and ask:
 
 ```text
-Compute the 40th Fibonacci number in your shell. Then use wget to get the
-latest version of requests from https://pypi.org/pypi/requests/json, and try
-wget https://example.com.
+Compute the 40th Fibonacci number in your shell. Then use wget to fetch
+https://pypi.org/pypi/requests/json and report the latest version of requests.
+Finally try wget https://example.com and show its exact error.
 ```
 
 For Codex, send the same prompt to `coder-codex` on the
 [Agents page](/pkui/kagent), or at
 `https://<your-prokube-domain>/pkui/kagent/<workspace>/coder-codex?tab=chat`.
 
-The chat shows each shell command. The answer is 102334155, PyPI answers, and
-`example.com` cannot be reached. The Claude Code image is minimal: it has
-`bash` and `wget`, but no Python.
+The chat shows each shell command. The answer has 102334155, the latest
+version of requests from PyPI, and a `bad address` error for `example.com`,
+which is not allowed. The Claude Code image is minimal: it has `bash` and
+`wget`, but no Python.
 
 ## Clean up
+
+Delete the agents, harnesses, network rules and the OpenAI model
+configuration:
 
 ```bash
 kubectl delete -f coder-claude.yaml -f coder-codex.yaml -f network.yaml --ignore-not-found
 kubectl delete -f claude-harness.yaml -f codex-harness.yaml
 kubectl delete -f openai-model.yaml --ignore-not-found
 kubectl delete modelconfig codex-model --ignore-not-found
-kubectl delete secret openai-api-key --ignore-not-found
 ```
+
+`anthropic-haiku` and the Secrets with your API keys stay. To delete the
+OpenAI key as well, delete the Secret `openai-api-key` under **K8s Secrets**
+or with `kubectl delete secret openai-api-key`.
