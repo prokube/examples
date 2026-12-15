@@ -9,6 +9,8 @@ import sys
 import time
 import urllib.request
 
+import yaml
+
 _ISVC_NAME = "opt-125m"
 _SCALED_OBJECT_NAME = "opt-125m-scaledobject"
 # In RawDeployment mode KServe names the Deployment {isvc-name}-predictor.
@@ -16,6 +18,10 @@ _DEPLOYMENT_NAME = "opt-125m-predictor"
 _ISVC_YAML = os.path.join(os.path.dirname(__file__), "inference-service.yaml")
 _SO_YAML = os.path.join(os.path.dirname(__file__), "scaled-object.yaml")
 _LOAD_GENERATOR = os.path.join(os.path.dirname(__file__), "load-generator.py")
+# OpenShift has no kube-prometheus-stack: the trigger queries the Thanos Querier
+# with the platform's ClusterTriggerAuthentication (README "OpenShift").
+_THANOS_QUERIER = "https://thanos-querier.openshift-monitoring.svc.cluster.local:9091"
+_THANOS_AUTH = "thanos-querier"
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -36,6 +42,28 @@ def _kubectl_apply(manifest: str, namespace: str) -> None:
     if result.returncode != 0:
         raise RuntimeError(result.stderr or result.stdout)
     print(result.stdout.strip())
+
+
+def _is_openshift() -> bool:
+    """True when the API server serves OpenShift's route.openshift.io group."""
+    r = subprocess.run(
+        ["kubectl", "api-versions"], capture_output=True, text=True, check=False
+    )
+    return r.returncode == 0 and "route.openshift.io/v1" in r.stdout.split()
+
+
+def _for_openshift(manifest: str) -> str:
+    """Point the Prometheus trigger at the Thanos Querier, with a bearer token."""
+    scaled_object = yaml.safe_load(manifest)
+    for trigger in scaled_object["spec"]["triggers"]:
+        if trigger["type"] == "prometheus":
+            trigger["metadata"]["serverAddress"] = _THANOS_QUERIER
+            trigger["metadata"]["authModes"] = "bearer"
+            trigger["authenticationRef"] = {
+                "kind": "ClusterTriggerAuthentication",
+                "name": _THANOS_AUTH,
+            }
+    return yaml.safe_dump(scaled_object, sort_keys=False)
 
 
 def _try_apply_scaledobject(manifest: str, namespace: str) -> str | None:
@@ -319,6 +347,9 @@ def deploy(timeout: int = 900) -> None:
     # than 'kubectl get crd' which requires cluster-level RBAC notebook SAs lack.
     with open(_SO_YAML) as fh:
         so_manifest = fh.read()
+    if _is_openshift():
+        print("OpenShift detected: the trigger queries the Thanos Querier.")
+        so_manifest = _for_openshift(so_manifest)
     skip_reason = _try_apply_scaledobject(so_manifest, ns)
     if skip_reason:
         raise RuntimeError(
