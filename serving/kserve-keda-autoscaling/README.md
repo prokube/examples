@@ -71,6 +71,26 @@ making it a stable scaling signal.
 - KEDA installed in the cluster — not available in all prokube clusters by default; see step 3 below
 - Prometheus scraping vLLM metrics (prokube clusters include a cluster-wide PodMonitor)
 
+### OpenShift
+
+On OpenShift, prokube.ai uses OpenShift's monitoring instead of its own
+Prometheus: each workspace has a `vllm` PodMonitor, and KEDA queries the Thanos
+Querier with the platform's `ClusterTriggerAuthentication` `thanos-querier`.
+`apply.py` detects OpenShift and changes the trigger accordingly. To apply
+`scaled-object.yaml` yourself, change its trigger to:
+
+```yaml
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: https://thanos-querier.openshift-monitoring.svc.cluster.local:9091
+        authModes: bearer
+        # query, metricType and threshold as in scaled-object.yaml
+      authenticationRef:
+        kind: ClusterTriggerAuthentication
+        name: thanos-querier
+```
+
 ## Files
 
 | File | Description |
