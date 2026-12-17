@@ -87,6 +87,8 @@ EXAMPLES: list[Example] = [
         steps=[Step("notebook", "notebooks/dask/dask_example.ipynb")],
         phase=1,
         opt_in="include_dask",
+        # prokube.ai no longer ships the Dask operator (since v1.10.0).
+        required_resources=["daskclusters.kubernetes.dask.org"],
         cleanup="notebooks/dask/cleanup.py",
         env_mutating=True,
     ),
@@ -157,6 +159,8 @@ EXAMPLES: list[Example] = [
         ],
         phase=1,
         opt_in="include_shadow",
+        # prokube.ai is replacing CrunchyData's operator with Percona's.
+        required_resources=["postgresclusters.postgres-operator.crunchydata.com"],
         cleanup="serving/minimal-example-shadow-deployment/cleanup.py",
     ),
     Example(
