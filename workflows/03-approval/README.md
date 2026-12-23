@@ -47,11 +47,6 @@ kubectl apply -k .
 kubectl rollout status deployment/summarize-page
 ```
 
-The workflow now has its own ServiceAccount, `summarize-page`. Share the agent
-and the MCP server with it, too. The button is now called **Manage sharing**,
-the rest is as in
-[Allow the workflow to use them](../02-agent-and-tool/README.md#allow-the-workflow-to-use-them).
-
 ## Try it
 
 ```bash

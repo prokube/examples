@@ -1,17 +1,16 @@
-"""The steps: ask an agent and call a tool, both through Agent Gateway."""
+"""The steps: ask an agent and call a tool, both at their workspace address."""
 
 import asyncio
 import os
 from dataclasses import dataclass
 
 import httpx
-from connect import token
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
-GATEWAY = f"http://{os.environ.get('TEMPORAL_ADDRESS')}/sa"
+GATEWAY = "http://agentgateway-proxy.agentgateway-system.svc.cluster.local/_platform"
 WORKSPACE = os.environ.get("TEMPORAL_NAMESPACE")
 
 
@@ -43,7 +42,7 @@ async def ask_agent(question: Question) -> str:
             response = await client.post(
                 f"{GATEWAY}/a2a/{WORKSPACE}/{question.agent}",
                 json={"jsonrpc": "2.0", "id": "1", "method": method, "params": params},
-                headers={"Authorization": f"Bearer {token()}", "A2A-Version": "1.0"},
+                headers={"A2A-Version": "1.0"},
             )
             body = response.raise_for_status().json()
             if "error" in body:
@@ -73,15 +72,13 @@ async def ask_agent(question: Question) -> str:
 @activity.defn
 async def save_note(note: Note) -> None:
     """Call the tool save_note. It replaces a note of the same name, so a retry is safe."""
-    url = f"{GATEWAY}/mcp/{WORKSPACE}/markdown-notes-example"
-    headers = {"Authorization": f"Bearer {token()}"}
+    url = f"{GATEWAY}/mcp/{WORKSPACE}"
     async with (
-        httpx.AsyncClient(headers=headers, timeout=60) as client,
-        streamable_http_client(url, http_client=client) as (read, write, _),
+        streamable_http_client(url) as (read, write, _),
         ClientSession(read, write) as session,
     ):
         await session.initialize()
         arguments = {"name": note.name, "content": note.content}
-        result = await session.call_tool("save_note", arguments)
+        result = await session.call_tool("markdown-notes-example_save_note", arguments)
     if result.isError:
         raise RuntimeError(result.content[0].text)

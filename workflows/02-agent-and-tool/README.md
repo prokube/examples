@@ -14,14 +14,6 @@ the workflow, so it is the same in every run.
   [`mcp-servers/build-custom-mcp-server`](../../mcp-servers/build-custom-mcp-server/),
   deployed.
 
-## Allow the workflow to use them
-
-A workflow calls agents and tools as its ServiceAccount, in a Lab
-`default-editor`. Share both with it: open `web-researcher` on the
-[Agents page](/pkui/kagent), select **Share** and tick `default-editor` under
-**Service accounts**. Do the same for `markdown-notes-example` on the
-**MCP Servers** page. Without this, the steps fail with `403 Forbidden`.
-
 ## How it works
 
 [`activities.py`](./activities.py) has one step for each:
@@ -31,6 +23,9 @@ A workflow calls agents and tools as its ServiceAccount, in a Lab
   not start twice.
 - `save_note` calls the tool `save_note`, which replaces a note of the same
   name. A retry does not create a second one.
+
+Both use Agent Gateway's internal address, which needs no API key inside the
+workspace and refuses calls from other workspaces.
 
 [`workflows.py`](./workflows.py) calls them one after the other.
 
@@ -47,6 +42,7 @@ python start.py https://prokube.ai
 ```
 
 The summary is printed and saved as the note `https-prokube.ai`.
+The worker may log `Session termination failed: 202`, which is harmless.
 
 ## Clean up
 
