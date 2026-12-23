@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["temporalio==1.38.0"]
+# ///
 """Runs the workflow and its steps. Stop it with Ctrl+C."""
 
 import asyncio

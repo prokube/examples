@@ -1,0 +1,14 @@
+resources:
+- worker.yaml
+labels:
+- pairs:
+    app: summarize-page
+generatorOptions:
+  immutable: true
+configMapGenerator:
+- name: summarize-page
+  files:
+  - activities.py
+  - connect.py
+  - worker.py
+  - workflows.py

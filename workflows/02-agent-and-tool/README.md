@@ -41,10 +41,28 @@ In a second terminal:
 python start.py https://prokube.ai
 ```
 
-The summary is printed and saved as the note `https-prokube.ai`.
+`start.py` asks Temporal for a new run with the Temporal SDK and waits for its
+result. The summary is printed and saved as the note `https-prokube.ai`.
 The worker may log `Session termination failed: 202`, which is harmless.
+
+## Run it as a Deployment
+
+Stop the worker in your Lab, then deploy it as explained in
+[`01-first-workflow`](../01-first-workflow/#run-it-as-a-deployment):
+
+```bash
+kubectl apply -k .
+kubectl rollout status deployment/summarize-page
+python start.py https://prokube.ai
+```
 
 ## Clean up
 
-Stop the worker with Ctrl+C. Keep the agent and the MCP server if you continue
+Stop the worker in your Lab with Ctrl+C and delete the Deployment:
+
+```bash
+kubectl delete deployment,serviceaccount,configmap -l app=summarize-page
+```
+
+Keep the agent and the MCP server if you continue
 with [`03-approval`](../03-approval/).

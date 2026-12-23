@@ -9,9 +9,9 @@ For batch jobs on data, use [pipelines](../pipelines/) instead.
 
 | Example | What it shows |
 |---|---|
-| [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, in your Lab |
+| [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, in your Lab and as a Deployment |
 | [`02-agent-and-tool`](./02-agent-and-tool/) | A workflow that uses an agent and an MCP tool |
-| [`03-approval`](./03-approval/) | Waiting for a person's approval, running outside the Lab, changing the code |
+| [`03-approval`](./03-approval/) | Waiting for a person's approval, changing the code while runs wait |
 
 Example 03 is example 02 with an approval. Both use agents and tools from
 [`kagent`](../kagent/) and [`mcp-servers`](../mcp-servers/).

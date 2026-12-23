@@ -35,6 +35,10 @@ Start a run in a second one:
 python start.py screws
 ```
 
+[`start.py`](./start.py) uses the Temporal SDK to ask Temporal for a new run and
+waits for its result. The worker does the work. Your own app can start runs in
+the same way.
+
 While it waits, stop the worker with Ctrl+C and start it again. The run still
 finishes after about 30 seconds, and the stock is not checked twice:
 
@@ -47,6 +51,45 @@ The worker prints the failed first attempt of `place_order` as an error. Open
 the run in the [Temporal UI](../README.md#run-the-examples) to see it there,
 too.
 
+## Run it as a Deployment
+
+A worker in your Lab is good for developing: you see its output and restart it
+after a change. But it stops with the Lab, and runs wait until it is back. A
+Deployment keeps running without your Lab, so use one for everything that
+others depend on.
+
+Stop the worker in your Lab first. Workers with the same task queue share the
+work, so one run could get old code from one and new code from the other.
+
+```bash
+kubectl apply -k .
+kubectl rollout status deployment/reorder
+python start.py nails
+kubectl logs deployment/reorder
+```
+
+- [`worker.yaml`](./worker.yaml) runs the worker in a public Python image, which
+  installs the packages listed in [`worker.py`](./worker.py) when it starts. For
+  a workflow you depend on, build an image with the packages instead.
+- The label `access-temporal: "true"` lets the pod sign in to Temporal. Your Lab
+  has it from **Run workflows on Temporal**.
+- [`kustomization.yaml`](./kustomization.yaml) puts the Python files into a
+  ConfigMap.
+
+## Change the code
+
+Run `kubectl apply -k .` again. It creates a new ConfigMap, and the Deployment
+starts a new pod with it. Open runs are not lost: a run that waits continues
+with the new code, and a step that was running starts again.
+
+The ConfigMap can't be edited in place, because a running worker breaks when
+its files change. If you add, remove or reorder steps, read
+[Change the workflow](../03-approval/README.md#change-the-workflow) first.
+
 ## Clean up
 
-Stop the worker with Ctrl+C.
+Stop the worker in your Lab with Ctrl+C and delete the Deployment:
+
+```bash
+kubectl delete deployment,serviceaccount,configmap -l app=reorder
+```

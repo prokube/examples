@@ -1,7 +1,12 @@
 resources:
 - worker.yaml
+labels:
+- pairs:
+    app: summarize-page-approved
+generatorOptions:
+  immutable: true
 configMapGenerator:
-- name: summarize-page
+- name: summarize-page-approved
   files:
   - activities.py
   - connect.py

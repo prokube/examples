@@ -33,28 +33,30 @@ POST https://<your-prokube-domain>/usr/approvals/<workspace>/<workflow ID>
 Agent Gateway checks the token and adds the person's name and groups.
 Whoever can run code in the workspace can send a decision without the gateway,
 as [`approve.py`](./approve.py) does for testing. If the people who build a
-workflow must not approve its runs, deploy it to a workspace they can't change.
+workflow must not approve its runs, deploy it to a workspace they can't change,
+for example with GitOps: then the review of the pull request and the branch
+protection rules decide which code runs.
 
 ## Deploy
 
-[`worker.yaml`](./worker.yaml) runs the files from this folder in a public
-Python image, which installs the packages listed in [`worker.py`](./worker.py)
-when it starts. For a workflow you depend on, build an image with the packages
-instead.
+This works as in
+[`01-first-workflow`](../01-first-workflow/#run-it-as-a-deployment):
 
 ```bash
 kubectl apply -k .
-kubectl rollout status deployment/summarize-page
+kubectl rollout status deployment/summarize-page-approved
 ```
 
 ## Try it
 
 ```bash
 python start.py https://prokube.ai
-kubectl logs deployment/summarize-page
+kubectl logs deployment/summarize-page-approved
 ```
 
-The log shows the summary and the command that approves it:
+`start.py` asks Temporal for a new run with the Temporal SDK. It doesn't wait for
+the result, because the run waits for a person. The log shows the summary and the
+command that approves it:
 
 ```bash
 python approve.py <workflow ID> <proposal>
@@ -88,7 +90,7 @@ pytest
 ## Clean up
 
 ```bash
-kubectl delete -k .
+kubectl delete deployment,serviceaccount,configmap -l app=summarize-page-approved
 ```
 
 Then delete `web-researcher` and `markdown-notes-example` as described in their

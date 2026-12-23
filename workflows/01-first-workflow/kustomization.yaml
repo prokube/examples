@@ -1,0 +1,14 @@
+resources:
+- worker.yaml
+labels:
+- pairs:
+    app: reorder
+generatorOptions:
+  immutable: true
+configMapGenerator:
+- name: reorder
+  files:
+  - activities.py
+  - connect.py
+  - worker.py
+  - workflows.py
