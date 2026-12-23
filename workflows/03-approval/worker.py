@@ -12,7 +12,7 @@ from connect import connect
 from notify import notify
 from temporalio.worker import Worker
 
-from workflows import SummarizePage
+from workflows import SummarizePageWithApproval
 
 
 async def main() -> None:
@@ -23,7 +23,7 @@ async def main() -> None:
     async with Worker(
         client,
         task_queue="summarize-page-approved",
-        workflows=[SummarizePage],
+        workflows=[SummarizePageWithApproval],
         activities=[ask_agent, save_note, notify],
     ):
         print("worker is running", flush=True)

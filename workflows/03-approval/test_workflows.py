@@ -8,7 +8,7 @@ from temporalio import activity
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
-from workflows import APPROVERS, Decision, SummarizePage
+from workflows import APPROVERS, Decision, SummarizePageWithApproval
 
 
 async def run(*decisions: Decision) -> tuple[str, list[Note]]:
@@ -32,15 +32,18 @@ async def run(*decisions: Decision) -> tuple[str, list[Note]]:
         async with Worker(
             env.client,
             task_queue="test",
-            workflows=[SummarizePage],
+            workflows=[SummarizePageWithApproval],
             activities=[ask_agent, notify, save_note],
         ):
             handle = await env.client.start_workflow(
-                SummarizePage.run, "https://prokube.ai", id="test", task_queue="test"
+                SummarizePageWithApproval.run,
+                "https://prokube.ai",
+                id="test",
+                task_queue="test",
             )
             await env.sleep(timedelta(days=1))
             for decision in decisions:
-                await handle.signal(SummarizePage.decide, decision)
+                await handle.signal(SummarizePageWithApproval.decide, decision)
             return await handle.result(), saved
 
 

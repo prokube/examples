@@ -1,8 +1,7 @@
 # Wait for an approval
 
 This example saves the summary from [`02-agent-and-tool`](../02-agent-and-tool/)
-only after a person has approved it. Because that can take days, the worker
-runs as a Deployment instead of in your Lab.
+only after a person has approved it, which can take days.
 
 ## Prerequisites
 
@@ -39,8 +38,8 @@ protection rules decide which code runs.
 
 ## Deploy
 
-This works as in
-[`01-first-workflow`](../01-first-workflow/#run-it-as-a-deployment):
+A run may wait longer than your Lab is running, so this example uses a
+[Deployment as the worker](../01-first-workflow/#a-deployment-as-the-worker):
 
 ```bash
 kubectl apply -k .

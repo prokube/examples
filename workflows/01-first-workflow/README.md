@@ -21,9 +21,12 @@ return await workflow.execute_activity(place_order, Order(item, 10 - stock), ...
 [`activities.py`](./activities.py) holds the two steps. `place_order` fails on
 its first attempt on purpose; Temporal tries again.
 
-## Try it
+[`worker.py`](./worker.py) runs both. It can run in your Lab or as a Deployment.
 
-Start the worker in one terminal:
+## Your Lab as the worker
+
+This is good for developing: you see the output and restart the worker after a
+change. Start it in one terminal:
 
 ```bash
 python worker.py
@@ -39,7 +42,7 @@ python start.py screws
 waits for its result. The worker does the work. Your own app can start runs in
 the same way.
 
-While it waits, stop the worker with Ctrl+C and start it again. The run still
+While the run waits, stop the worker with Ctrl+C and start it again. The run still
 finishes after about 30 seconds, and the stock is not checked twice:
 
 ```text
@@ -51,10 +54,9 @@ The worker prints the failed first attempt of `place_order` as an error. Open
 the run in the [Temporal UI](../README.md#run-the-examples) to see it there,
 too.
 
-## Run it as a Deployment
+## A Deployment as the worker
 
-A worker in your Lab is good for developing: you see its output and restart it
-after a change. But it stops with the Lab, and runs wait until it is back. A
+The worker in your Lab stops with the Lab, and runs wait until it is back. A
 Deployment keeps running without your Lab, so use one for everything that
 others depend on.
 
@@ -75,6 +77,17 @@ kubectl logs deployment/reorder
   has it from **Run workflows on Temporal**.
 - [`kustomization.yaml`](./kustomization.yaml) puts the Python files into a
   ConfigMap.
+
+The three examples have a Deployment each, so that you can try them one by one.
+They could also share one: a worker can run many workflows if they are written in
+the same language, work with the same packages and may have the same access. Put
+their files into one folder, with different names, and list all workflows and
+steps in one `worker.py`:
+
+```python
+workflows=[Reorder, SummarizePage, SummarizePageWithApproval],
+activities=[check_stock, place_order, ask_agent, save_note, notify],
+```
 
 ## Change the code
 

@@ -26,7 +26,7 @@ class Decision:
 
 
 @workflow.defn
-class SummarizePage:
+class SummarizePageWithApproval:
     def __init__(self) -> None:
         self.proposal: str | None = None
         self.decision: Decision | None = None

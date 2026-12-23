@@ -40,8 +40,9 @@ every step, its input and its result.
   systems itself.
 - **Activity** (`activities.py`): one step. Any Python code. Temporal repeats it
   if it fails, so running it twice must do no harm.
-- **Worker** (`worker.py`): the program that runs both, in a Lab or as a
-  Deployment. Nothing is lost while no worker runs.
+- **Worker** (`worker.py`): the program that runs both, in your Lab or as a
+  Deployment. One worker can run several workflows if they are written in the
+  same language. Nothing is lost while no worker runs.
 - **Task queue**: the name that connects a started run with its worker.
 - **Identity** (`connect.py`): a worker signs in as the ServiceAccount of its
   pod. There is no password or API key.

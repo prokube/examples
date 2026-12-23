@@ -29,7 +29,7 @@ workspace and refuses calls from other workspaces.
 
 [`workflows.py`](./workflows.py) calls them one after the other.
 
-## Try it
+## Your Lab as the worker
 
 ```bash
 python worker.py
@@ -45,10 +45,11 @@ python start.py https://prokube.ai
 result. The summary is printed and saved as the note `https-prokube.ai`.
 The worker may log `Session termination failed: 202`, which is harmless.
 
-## Run it as a Deployment
+## A Deployment as the worker
 
-Stop the worker in your Lab, then deploy it as explained in
-[`01-first-workflow`](../01-first-workflow/#run-it-as-a-deployment):
+Instead of your Lab, a Deployment can be the worker, as in
+[`01-first-workflow`](../01-first-workflow/#a-deployment-as-the-worker). Stop the
+worker in your Lab first:
 
 ```bash
 kubectl apply -k .

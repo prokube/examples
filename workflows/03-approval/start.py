@@ -6,13 +6,13 @@ import uuid
 
 from connect import connect
 
-from workflows import SummarizePage
+from workflows import SummarizePageWithApproval
 
 
 async def main(url: str) -> None:
     client = await connect()
     run = await client.start_workflow(
-        SummarizePage.run,
+        SummarizePageWithApproval.run,
         url,
         id=f"summarize-{uuid.uuid4().hex[:8]}",
         task_queue="summarize-page-approved",
