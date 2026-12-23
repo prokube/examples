@@ -65,5 +65,5 @@ Stop the worker in your Lab with Ctrl+C and delete the Deployment:
 kubectl delete deployment,serviceaccount,configmap -l app=summarize-page
 ```
 
-Keep the agent and the MCP server if you continue
-with [`03-approval`](../03-approval/).
+Then delete `web-researcher` and `markdown-notes-example` as described in their
+examples.

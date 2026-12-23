@@ -2,14 +2,13 @@ resources:
 - worker.yaml
 labels:
 - pairs:
-    app: summarize-page-approved
+    app: order-item
 generatorOptions:
   immutable: true
 configMapGenerator:
-- name: summarize-page-approved
+- name: order-item
   files:
   - activities.py
   - connect.py
-  - notify.py
   - worker.py
   - workflows.py

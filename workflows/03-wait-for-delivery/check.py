@@ -5,17 +5,17 @@ import asyncio
 from connect import connect
 from temporalio.worker import Replayer
 
-from workflows import SummarizePageWithApproval
+from workflows import OrderItem
 
 OPEN = (
-    "TaskQueue = 'summarize-page-approved' AND WorkflowType = 'SummarizePageWithApproval' "
+    "TaskQueue = 'order-item' AND WorkflowType = 'OrderItem' "
     "AND ExecutionStatus = 'Running'"
 )
 
 
 async def main() -> None:
     client = await connect()
-    results = await Replayer(workflows=[SummarizePageWithApproval]).replay_workflows(
+    results = await Replayer(workflows=[OrderItem]).replay_workflows(
         client.list_workflows(OPEN).map_histories(), raise_on_replay_failure=False
     )
     for run_id, failure in results.replay_failures.items():

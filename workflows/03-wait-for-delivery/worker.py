@@ -1,18 +1,17 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["temporalio==1.38.0", "mcp==1.30.0"]
+# dependencies = ["temporalio==1.38.0"]
 # ///
 """Runs the workflow and its steps. Stop it with Ctrl+C."""
 
 import asyncio
 import signal
 
-from activities import ask_agent, save_note
+from activities import add_to_stock, place_order
 from connect import connect
-from notify import notify
 from temporalio.worker import Worker
 
-from workflows import SummarizePageWithApproval
+from workflows import OrderItem
 
 
 async def main() -> None:
@@ -22,9 +21,9 @@ async def main() -> None:
         asyncio.get_running_loop().add_signal_handler(name, stop.set)
     async with Worker(
         client,
-        task_queue="summarize-page-approved",
-        workflows=[SummarizePageWithApproval],
-        activities=[ask_agent, save_note, notify],
+        task_queue="order-item",
+        workflows=[OrderItem],
+        activities=[place_order, add_to_stock],
     ):
         print("worker is running", flush=True)
         await stop.wait()

@@ -1,7 +1,7 @@
 # Workflow examples
 
 A workflow is a process written in Python that may take minutes or weeks: it
-runs steps, calls agents and tools, and waits for people.
+runs steps, calls agents and tools, and waits for other systems.
 [Temporal](https://docs.temporal.io/) records every finished step, so a run
 continues where it was after a crash or a restart.
 
@@ -11,10 +11,10 @@ For batch jobs on data, use [pipelines](../pipelines/) instead.
 |---|---|
 | [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, in your Lab and as a Deployment |
 | [`02-agent-and-tool`](./02-agent-and-tool/) | A workflow that uses an agent and an MCP tool |
-| [`03-approval`](./03-approval/) | Waiting for a person's approval, changing the code while runs wait |
+| [`03-wait-for-delivery`](./03-wait-for-delivery/) | Waiting for something outside, changing the code while runs wait, tests |
 
-Example 03 is example 02 with an approval. Both use agents and tools from
-[`kagent`](../kagent/) and [`mcp-servers`](../mcp-servers/).
+Example 02 also needs an agent and a tool from [`kagent`](../kagent/) and
+[`mcp-servers`](../mcp-servers/).
 
 ## Run the examples
 

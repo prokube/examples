@@ -85,8 +85,8 @@ their files into one folder, with different names, and list all workflows and
 steps in one `worker.py`:
 
 ```python
-workflows=[Reorder, SummarizePage, SummarizePageWithApproval],
-activities=[check_stock, place_order, ask_agent, save_note, notify],
+workflows=[Reorder, SummarizePage, OrderItem],
+activities=[check_stock, place_order, add_to_stock, ask_agent, save_note],
 ```
 
 ## Change the code
@@ -97,7 +97,7 @@ with the new code, and a step that was running starts again.
 
 The ConfigMap can't be edited in place, because a running worker breaks when
 its files change. If you add, remove or reorder steps, read
-[Change the workflow](../03-approval/README.md#change-the-workflow) first.
+[Change the workflow](../03-wait-for-delivery/README.md#change-the-workflow) first.
 
 ## Clean up
 
