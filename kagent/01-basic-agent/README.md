@@ -7,7 +7,9 @@ This example creates a simple agent without tools.
 [`template.yaml`](./template.yaml) is an AgentTemplate: it names a model
 configuration and sets the instructions.
 [`agent.yaml`](./agent.yaml) runs that template on the workspace's `default`
-harness.
+harness, the kagent runtime.
+[`harness.yaml`](./harness.yaml) creates this harness. The prokube UI does the
+same when you create a workspace's first agent there.
 
 ## Choose a model
 
@@ -51,6 +53,13 @@ their way out.
 
 ## Deploy
 
+Create the `default` harness. All agents of the workspace can share it, so you
+need this only once per workspace; applying it again does no harm:
+
+```bash
+kubectl apply -f harness.yaml
+```
+
 Replace `MODEL_CONFIG` with the model's name:
 
 ```bash
@@ -74,4 +83,4 @@ To call it from code, see [`08-a2a-client`](../08-a2a-client/).
 kubectl delete -f agent.yaml -f template.yaml
 ```
 
-The next examples reuse your model configuration.
+The next examples reuse your model configuration and the `default` harness.

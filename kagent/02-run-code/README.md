@@ -9,6 +9,8 @@ example creates `analyst`, an agent that answers questions with its shell.
 - A model configuration with tool calling, from
   [Choose a model](../01-basic-agent/README.md#choose-a-model) in
   [`01-basic-agent`](../01-basic-agent/).
+- The `default` harness, from
+  [Deploy](../01-basic-agent/README.md#deploy) in the same example.
 
 ## How it works
 

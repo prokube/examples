@@ -16,6 +16,8 @@ agents share, or that need their own network access or credentials.
 - A model configuration with tool calling, from
   [Choose a model](../01-basic-agent/README.md#choose-a-model) in
   [`01-basic-agent`](../01-basic-agent/).
+- The `default` harness, from
+  [Deploy](../01-basic-agent/README.md#deploy) in the same example.
 - The Fetch server from
   [`mcp-servers/deploy-upstream-mcp-server`](../../mcp-servers/deploy-upstream-mcp-server/).
   [Deploy](#deploy) starts it if it is not running.
