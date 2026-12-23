@@ -1,0 +1,54 @@
+# Use an agent and a tool
+
+This example lets an agent summarize a web page and saves the summary with an
+MCP tool. The agent only writes the text. What happens with it is decided by
+the workflow, so it is the same in every run.
+
+## Prerequisites
+
+- A Lab with access to Temporal and the libraries, see
+  [Run the examples](../README.md#run-the-examples).
+- The agent `web-researcher` from
+  [`kagent/05-agent-with-mcp`](../../kagent/05-agent-with-mcp/), deployed.
+- The MCP server `markdown-notes-example` from
+  [`mcp-servers/build-custom-mcp-server`](../../mcp-servers/build-custom-mcp-server/),
+  deployed.
+
+## Allow the workflow to use them
+
+A workflow calls agents and tools as its ServiceAccount, in a Lab
+`default-editor`. Share both with it: open `web-researcher` on the
+[Agents page](/pkui/kagent), select **Share** and tick `default-editor` under
+**Service accounts**. Do the same for `markdown-notes-example` on the
+**MCP Servers** page. Without this, the steps fail with `403 Forbidden`.
+
+## How it works
+
+[`activities.py`](./activities.py) has one step for each:
+
+- `ask_agent` sends the question over [A2A](https://a2a-protocol.org/) and
+  waits for the answer. A retry sends the same message ID, so the agent does
+  not start twice.
+- `save_note` calls the tool `save_note`, which replaces a note of the same
+  name. A retry does not create a second one.
+
+[`workflows.py`](./workflows.py) calls them one after the other.
+
+## Try it
+
+```bash
+python worker.py
+```
+
+In a second terminal:
+
+```bash
+python start.py https://prokube.ai
+```
+
+The summary is printed and saved as the note `https-prokube.ai`.
+
+## Clean up
+
+Stop the worker with Ctrl+C. Keep the agent and the MCP server if you continue
+with [`03-approval`](../03-approval/).

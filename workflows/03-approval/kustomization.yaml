@@ -1,0 +1,10 @@
+resources:
+- worker.yaml
+configMapGenerator:
+- name: summarize-page
+  files:
+  - activities.py
+  - connect.py
+  - notify.py
+  - worker.py
+  - workflows.py

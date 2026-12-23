@@ -19,7 +19,8 @@ For full platform documentation, see [docs.prokube.ai](https://docs.prokube.ai/)
 ├── sandboxes        # agent sandbox examples (SDK, MCP, Claude Code, opencode)
 ├── serving          # model serving examples (KServe, vLLM, shadow deployments)
 ├── src/pk_helpers   # installable prokube helpers (credential setup, API key, KServe URLs)
-└── storage          # object storage and database access examples
+├── storage          # object storage and database access examples
+└── workflows        # long-running workflows with Temporal (steps, agents, approvals)
 ```
 
 The scripts in `src/pk_helpers` provide platform-specific utilities used by
@@ -69,6 +70,7 @@ Some examples require a minimum prokube platform version. If an example is not l
 | `mcp-servers` | v1.9.0 | Requires MCP servers / ToolHive support |
 | `sandboxes` | v1.10.0 | Requires sandboxes (Agent Substrate); `mcp-server` also needs MCP servers |
 | `serving/minimal-s3-model` | v1.7.0 | Requires s3creds secret with KServe support |
+| `workflows` | not released yet | Requires Temporal; `02-agent-and-tool` and `03-approval` also need `kagent` and `mcp-servers` |
 
 ## CI
 
