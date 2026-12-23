@@ -19,7 +19,8 @@ return await workflow.execute_activity(place_order, Order(item, 10 - stock), ...
 ```
 
 [`activities.py`](./activities.py) holds the two steps. `place_order` fails on
-its first attempt on purpose; Temporal tries again.
+its first attempt on purpose. Temporal tries again, with longer pauses each time,
+until it works or reaches a limit you set.
 
 [`worker.py`](./worker.py) runs both. It can run in your Lab or as a Deployment.
 
@@ -54,6 +55,10 @@ The worker prints the failed first attempt of `place_order` as an error. Open
 the run in the [Temporal UI](../README.md#run-the-examples) to see it there,
 too.
 
+If `start.py` doesn't return, look at the worker's output. Fix the code and
+restart the worker, and the run continues. If the worker prints nothing, check
+that `start.py` and `worker.py` use the same task queue.
+
 ## A Deployment as the worker
 
 The worker in your Lab stops with the Lab, and runs wait until it is back. A
@@ -80,14 +85,16 @@ kubectl logs deployment/reorder
 
 The three examples have a Deployment each, so that you can try them one by one.
 They could also share one: a worker can run many workflows if they are written in
-the same language, work with the same packages and may have the same access. Put
-their files into one folder, with different names, and list all workflows and
-steps in one `worker.py`:
+the same language, work with the same packages and may have the same access. One
+`worker.py` then lists them all:
 
 ```python
 workflows=[Reorder, SummarizePage, OrderItem],
-activities=[check_stock, place_order, add_to_stock, ask_agent, save_note],
+activities=[check_stock, place_order, ask_agent, save_note, send_order, add_to_stock],
 ```
+
+Each step needs a name of its own, and every `start.py` uses the task queue of
+this worker.
 
 ## Change the code
 

@@ -6,7 +6,7 @@ from datetime import timedelta
 from temporalio import workflow
 
 with workflow.unsafe.imports_passed_through():
-    from activities import Order, add_to_stock, place_order
+    from activities import Order, add_to_stock, send_order
 
 
 @workflow.defn
@@ -22,7 +22,7 @@ class OrderItem:
     @workflow.run
     async def run(self, order: Order) -> str:
         await workflow.execute_activity(
-            place_order, order, start_to_close_timeout=timedelta(seconds=10)
+            send_order, order, start_to_close_timeout=timedelta(seconds=10)
         )
         try:
             await workflow.wait_condition(

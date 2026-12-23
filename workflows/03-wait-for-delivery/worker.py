@@ -7,7 +7,7 @@
 import asyncio
 import signal
 
-from activities import add_to_stock, place_order
+from activities import add_to_stock, send_order
 from connect import connect
 from temporalio.worker import Worker
 
@@ -23,7 +23,7 @@ async def main() -> None:
         client,
         task_queue="order-item",
         workflows=[OrderItem],
-        activities=[place_order, add_to_stock],
+        activities=[send_order, add_to_stock],
     ):
         print("worker is running", flush=True)
         await stop.wait()

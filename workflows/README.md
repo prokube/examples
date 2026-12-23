@@ -37,7 +37,8 @@ every step, its input and its result.
 
 - **Workflow** (`workflows.py`): the order of the steps and what to wait for.
   Temporal repeats this code to restore a run, so it must not call other
-  systems itself.
+  systems itself, or use random numbers or the current time (`workflow.now()`
+  gives the time).
 - **Activity** (`activities.py`): one step. Any Python code. Temporal repeats it
   if it fails, so running it twice must do no harm.
 - **Worker** (`worker.py`): the program that runs both, in your Lab or as a
@@ -46,3 +47,12 @@ every step, its input and its result.
 - **Task queue**: the name that connects a started run with its worker.
 - **Identity** (`connect.py`): a worker signs in as the ServiceAccount of its
   pod. There is no password or API key.
+
+## Write your own
+
+Copy the example that is closest to your process. Replace its name, such as
+`order-item`, everywhere in the folder: it names the task queue, the Deployment
+and its label, the ServiceAccount and the ConfigMap.
+
+Temporal's [Python guide](https://docs.temporal.io/develop/python) covers the
+rest, for example schedules and steps that run at the same time.

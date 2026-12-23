@@ -1,6 +1,7 @@
 """Before you deploy a change: would the open runs continue with the new code?"""
 
 import asyncio
+import sys
 
 from connect import connect
 from temporalio.worker import Replayer
@@ -13,16 +14,20 @@ OPEN = (
 )
 
 
-async def main() -> None:
+async def main() -> bool:
     client = await connect()
-    results = await Replayer(workflows=[OrderItem]).replay_workflows(
-        client.list_workflows(OPEN).map_histories(), raise_on_replay_failure=False
-    )
-    for run_id, failure in results.replay_failures.items():
-        print(f"run {run_id} would get stuck: {failure}")
-    if not results.replay_failures:
-        print("all open runs would continue")
+    runs = client.list_workflows(OPEN).map_histories()
+    replayer = Replayer(workflows=[OrderItem])
+    checked = stuck = 0
+    async with replayer.workflow_replay_iterator(runs) as results:
+        async for result in results:
+            checked += 1
+            if result.replay_failure:
+                stuck += 1
+                print(f"{result.history.workflow_id}: {result.replay_failure}")
+    print(f"{checked} open runs checked, {stuck} would get stuck")
+    return stuck == 0
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(0 if asyncio.run(main()) else 1)

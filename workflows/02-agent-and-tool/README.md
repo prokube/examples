@@ -27,7 +27,8 @@ the workflow, so it is the same in every run.
 Both use Agent Gateway's internal address, which needs no API key inside the
 workspace and refuses calls from other workspaces.
 
-[`workflows.py`](./workflows.py) calls them one after the other.
+[`workflows.py`](./workflows.py) calls them one after the other. While the agent
+or the tool is down, the run waits and tries again.
 
 ## Your Lab as the worker
 

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from temporalio import activity
 
 
+# Give a step or workflow one input. A dataclass holds several values.
 @dataclass
 class Order:
     item: str

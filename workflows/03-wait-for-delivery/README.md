@@ -22,9 +22,8 @@ def delivery(self, amount: int) -> None:
 await workflow.wait_condition(lambda: self.delivered is not None, timeout=timedelta(days=14))
 ```
 
-[`deliver.py`](./deliver.py) sends the signal. In practice this would be your
-warehouse system or a script. Every program in the workspace that can sign in to
-Temporal may do so.
+[`deliver.py`](./deliver.py) sends the signal. In practice this would be a script
+or service in this workspace. Its pod needs the label `access-temporal: "true"`.
 
 ## Deploy
 
@@ -56,6 +55,15 @@ received 5 of 7 x screws
 
 ## Change the workflow
 
+Add a new step to `worker.py` and to the fake steps in
+[`test_workflows.py`](./test_workflows.py), too. The test runs the process without a
+cluster and skips the 14 days:
+
+```bash
+pip install pytest
+pytest
+```
+
 Runs that are still waiting continue with the new code, so it must fit what
 they have already done. Check that before you deploy:
 
@@ -71,16 +79,13 @@ if workflow.patched("tell-warehouse"):
     await workflow.execute_activity(tell_warehouse, order, ...)
 ```
 
-Then run `kubectl apply -k .` again. [`test_workflows.py`](./test_workflows.py)
-tests the process without a cluster and skips the 14 days:
-
-```bash
-pip install pytest
-pytest
-```
+Then run `kubectl apply -k .` again.
 
 ## Clean up
 
 ```bash
 kubectl delete deployment,serviceaccount,configmap -l app=order-item
 ```
+
+This doesn't end runs that are still waiting. Report their delivery first, or
+end them in the [Temporal UI](../README.md#run-the-examples) with **Terminate**.

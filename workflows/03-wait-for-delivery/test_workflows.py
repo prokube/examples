@@ -15,8 +15,8 @@ async def run(delivered: int | None) -> tuple[str, list[Order]]:
     """Run the workflow with fake steps and return its result and the new stock."""
     stock = []
 
-    @activity.defn(name="place_order")
-    async def place_order(_: Order) -> str:
+    @activity.defn(name="send_order")
+    async def send_order(_: Order) -> str:
         return "ordered"
 
     @activity.defn(name="add_to_stock")
@@ -29,7 +29,7 @@ async def run(delivered: int | None) -> tuple[str, list[Order]]:
             env.client,
             task_queue="test",
             workflows=[OrderItem],
-            activities=[place_order, add_to_stock],
+            activities=[send_order, add_to_stock],
         ):
             handle = await env.client.start_workflow(
                 OrderItem.run, Order("screws", 7), id="test", task_queue="test"

@@ -79,6 +79,7 @@ async def save_note(note: Note) -> None:
     ):
         await session.initialize()
         arguments = {"name": note.name, "content": note.content}
+        # The name of the MCP server, then the name of the tool.
         result = await session.call_tool("markdown-notes-example_save_note", arguments)
     if result.isError:
         raise RuntimeError(result.content[0].text)

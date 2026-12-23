@@ -12,7 +12,7 @@ class Order:
 
 
 @activity.defn
-async def place_order(order: Order) -> str:
+async def send_order(order: Order) -> str:
     return f"ordered {order.amount} x {order.item}"
 
 
