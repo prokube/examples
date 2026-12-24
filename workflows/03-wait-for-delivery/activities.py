@@ -1,4 +1,8 @@
-"""The steps: normal Python that may be slow or fail."""
+"""The steps: normal Python that may be slow or fail.
+
+Temporal can run a step twice. Real ones pass an ID that stays the same, so that the
+other system ignores the second call, see ask_agent in 02-agent-and-tool.
+"""
 
 from dataclasses import dataclass
 

@@ -23,6 +23,17 @@ spec:
         image: ghcr.io/astral-sh/uv:0.11-python3.13-trixie-slim
         command: [uv, run, worker.py]
         workingDir: /workflow
+        env:
+        - name: HOME  # for uv's cache
+          value: /tmp
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault
         resources:
           requests:
             cpu: 50m

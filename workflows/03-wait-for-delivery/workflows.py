@@ -31,9 +31,10 @@ class OrderItem:
         except asyncio.TimeoutError:
             return f"{order.item} not delivered"
 
+        amount = self.delivered  # a second signal may change it meanwhile
         await workflow.execute_activity(
             add_to_stock,
-            Order(order.item, self.delivered),
+            Order(order.item, amount),
             start_to_close_timeout=timedelta(seconds=10),
         )
-        return f"received {self.delivered} of {order.amount} x {order.item}"
+        return f"received {amount} of {order.amount} x {order.item}"

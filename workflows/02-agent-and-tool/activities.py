@@ -26,6 +26,15 @@ class Note:
     content: str
 
 
+def join_text(parts: list[dict]) -> str:
+    """The text of a message or artifact without the agent's reasoning."""
+    return "".join(
+        part.get("text", "")
+        for part in parts
+        if not part.get("metadata", {}).get("kagent.dev/a2a/thought")
+    )
+
+
 @activity.defn
 async def ask_agent(question: Question) -> str:
     """Send the question over A2A and wait for the agent's answer."""
@@ -61,12 +70,16 @@ async def ask_agent(question: Question) -> str:
 
     state = task["status"]["state"]
     if state != "TASK_STATE_COMPLETED":
-        raise ApplicationError(f"The agent ended with {state}", non_retryable=True)
-    return "".join(
-        part.get("text", "")
-        for artifact in task["artifacts"]
-        for part in artifact["parts"]
-    )
+        reason = join_text(task["status"].get("message", {}).get("parts", []))
+        raise ApplicationError(
+            f"The agent ended with {state}: {reason}", non_retryable=True
+        )
+    # The agent may write between its tool calls, the last text is its answer.
+    texts = [join_text(artifact["parts"]) for artifact in task.get("artifacts", [])]
+    answer = next((text for text in reversed(texts) if text), None)
+    if not answer:
+        raise ApplicationError("The agent gave no answer", non_retryable=True)
+    return answer
 
 
 @activity.defn

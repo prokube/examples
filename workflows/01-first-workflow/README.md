@@ -102,6 +102,10 @@ Run `kubectl apply -k .` again. It creates a new ConfigMap, and the Deployment
 starts a new pod with it. Open runs are not lost: a run that waits continues
 with the new code, and a step that was running starts again.
 
+With GitOps, commit the change instead, and Argo CD applies this folder. Editors of the
+workspace can still run other code. If only reviewed code may run, use a separate
+workspace in which people are viewers.
+
 The ConfigMap can't be edited in place, because a running worker breaks when
 its files change. If you add, remove or reorder steps, read
 [Change the workflow](../03-wait-for-delivery/README.md#change-the-workflow) first.

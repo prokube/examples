@@ -22,8 +22,9 @@ def delivery(self, amount: int) -> None:
 await workflow.wait_condition(lambda: self.delivered is not None, timeout=timedelta(days=14))
 ```
 
-[`deliver.py`](./deliver.py) sends the signal. In practice this would be a script
-or service in this workspace. Its pod needs the label `access-temporal: "true"`.
+[`deliver.py`](./deliver.py) sends the signal with the Temporal SDK. In practice
+this would be a script or service in this workspace. Its pod needs the label
+`access-temporal: "true"`.
 
 ## Deploy
 
@@ -37,7 +38,8 @@ kubectl rollout status deployment/order-item
 
 ## Try it
 
-Order seven screws. `start.py` ends right away, the run goes on without it:
+Order seven screws. `start.py` asks Temporal for a new run with the Temporal SDK
+and ends right away, the run goes on without it:
 
 ```bash
 python start.py screws 7
@@ -64,6 +66,8 @@ pip install pytest
 pytest
 ```
 
+If the test doesn't end, a step has no fake.
+
 Runs that are still waiting continue with the new code, so it must fit what
 they have already done. Check that before you deploy:
 
@@ -79,7 +83,8 @@ if workflow.patched("tell-warehouse"):
     await workflow.execute_activity(tell_warehouse, order, ...)
 ```
 
-Then run `kubectl apply -k .` again.
+Then deploy it as before, with `kubectl apply -k .` or
+[through GitOps](../01-first-workflow/README.md#change-the-code).
 
 ## Clean up
 
