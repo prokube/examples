@@ -10,5 +10,6 @@ configMapGenerator:
   files:
   - activities.py
   - connect.py
+  - start.py
   - worker.py
   - workflows.py

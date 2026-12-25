@@ -6,7 +6,7 @@ are waiting, and how to test it.
 
 ## Prerequisites
 
-A Lab with access to Temporal and the libraries, see
+`kubectl` access to your workspace, see
 [Run the examples](../README.md#run-the-examples).
 
 ## How it works
@@ -28,13 +28,12 @@ this would be a script or service in this workspace. Its pod needs the label
 
 ## Deploy
 
-A run may wait longer than your Lab is running, so this example uses a
-[Deployment as the worker](../01-first-workflow/#a-deployment-as-the-worker):
-
 ```bash
 kubectl apply -k .
 kubectl rollout status deployment/order-item
 ```
+
+[`01-first-workflow`](../01-first-workflow/#deploy) explains the files.
 
 ## Try it
 
@@ -42,13 +41,14 @@ Order seven screws. `start.py` asks Temporal for a new run with the Temporal SDK
 and ends right away, the run goes on without it:
 
 ```bash
-python start.py screws 7
+kubectl exec deployment/order-item -- uv run start.py screws 7
 ```
 
-Report that five have arrived:
+The run is now on the [Workflows page](/pkui/workflows) and waits. Report that
+five have arrived:
 
 ```bash
-python deliver.py screws 5
+kubectl exec deployment/order-item -- uv run deliver.py screws 5
 ```
 
 ```text
@@ -62,17 +62,21 @@ Add a new step to `worker.py` and to the fake steps in
 cluster and skips the 14 days:
 
 ```bash
-pip install pytest
+pip install temporalio==1.38.0 pytest
 pytest
 ```
 
 If the test doesn't end, a step has no fake.
 
 Runs that are still waiting continue with the new code, so it must fit what
-they have already done. Check that before you deploy:
+they have already done. Check that before you deploy: copy the changed files to
+the running pod and run [`check.py`](./check.py) there, without touching the
+worker.
 
 ```bash
-python check.py
+pod=$(kubectl get pod -l app=order-item -o jsonpath='{.items[0].metadata.name}')
+kubectl cp . "$pod:/tmp/new"
+kubectl exec "$pod" -- uv run /tmp/new/check.py
 ```
 
 If a run would get stuck, for example because of a new step before the wait, use
@@ -93,4 +97,4 @@ kubectl delete deployment,serviceaccount,configmap -l app=order-item
 ```
 
 This doesn't end runs that are still waiting. Report their delivery first, or
-end them in the [Temporal UI](../README.md#run-the-examples) with **Terminate**.
+open them on the [Workflows page](/pkui/workflows) and select **Terminate**.

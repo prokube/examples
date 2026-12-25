@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["temporalio==1.38.0"]
+# ///
 """Before you deploy a change: would the open runs continue with the new code?"""
 
 import asyncio

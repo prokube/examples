@@ -1,15 +1,19 @@
 # Workflow examples
 
-A workflow is a process written in Python that may take minutes or weeks: it
-runs steps, calls agents and tools, and waits for other systems.
+A workflow is a process written in code that may take minutes or weeks: it runs
+steps, calls agents and tools, and waits for other systems.
 [Temporal](https://docs.temporal.io/) records every finished step, so a run
 continues where it was after a crash or a restart.
+
+The examples are in Python. Temporal has
+[SDKs for other languages](https://docs.temporal.io/develop), too, such as Go,
+Java and TypeScript.
 
 For batch jobs on data, use [pipelines](../pipelines/) instead.
 
 | Example | What it shows |
 |---|---|
-| [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, in your Lab and as a Deployment |
+| [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, as a Deployment and in a Lab |
 | [`02-agent-and-tool`](./02-agent-and-tool/) | A workflow that uses an agent and an MCP tool |
 | [`03-wait-for-delivery`](./03-wait-for-delivery/) | Waiting for something outside, changing the code while runs wait, tests |
 
@@ -18,20 +22,31 @@ Example 02 also needs an agent and a tool from [`kagent`](../kagent/) and
 
 ## Run the examples
 
-You need a prokube Lab. New Labs have access to Temporal: when you create one,
-leave **Run workflows on Temporal** under **Advanced Options** switched on. Run
-the commands in a Lab terminal, from the example's folder. Install the
-libraries once:
+You need `kubectl` access to your workspace, for example from your own computer
+or a prokube Lab. Temporal only accepts connections from pods of the workspace,
+so each example runs its worker as a Deployment and its scripts in the worker's
+pod.
+
+Run the commands from the example's folder. Outside a Lab, write
+`kubectl -n <workspace>` instead of `kubectl`.
+
+Your runs are on the [Workflows page](/pkui/workflows), at
+`https://<your-prokube-domain>/pkui/workflows`, with every step, its input and
+its result. You can also start and end runs there. **Open Temporal** leads to
+Temporal's own UI, which shows every recorded event.
+
+### In a Lab
+
+While you develop, a Lab can run the workers and scripts directly, see
+[Develop in a Lab](./01-first-workflow/README.md#develop-in-a-lab). New Labs
+have access to Temporal: when you create one, leave **Run workflows on
+Temporal** under **Advanced Options** switched on. Install the libraries once:
 
 ```bash
 pip install temporalio==1.38.0 mcp==1.30.0
 ```
 
-Or open [`workflows.ipynb`](./workflows.ipynb), which runs all three.
-
-Your runs are listed at
-`https://<your-prokube-domain>/temporal/namespaces/<workspace>/workflows`, with
-every step, its input and its result.
+[`workflows.ipynb`](./workflows.ipynb) runs all three examples in a Lab.
 
 ## How workflows are built
 
@@ -39,11 +54,11 @@ every step, its input and its result.
   Temporal repeats this code to restore a run, so it must not call other
   systems itself, or use random numbers or the current time (`workflow.now()`
   gives the time).
-- **Activity** (`activities.py`): one step. Any Python code. Temporal repeats it
-  if it fails, so running it twice must do no harm.
-- **Worker** (`worker.py`): the program that runs both, in your Lab or as a
-  Deployment. One worker can run several workflows if they are written in the
-  same language. Nothing is lost while no worker runs.
+- **Activity** (`activities.py`): one step. Any code. Temporal repeats it if it
+  fails, so running it twice must do no harm.
+- **Worker** (`worker.py`): the program that runs both, as a Deployment or in a
+  Lab. One worker can run several workflows if they are written in the same
+  language. Nothing is lost while no worker runs.
 - **Task queue**: the name that connects a started run with its worker.
 - **Identity** (`connect.py`): a worker signs in as the ServiceAccount of its
   pod. There is no password or API key.
@@ -56,3 +71,8 @@ and its label, the ServiceAccount and the ConfigMap.
 
 Temporal's [Python guide](https://docs.temporal.io/develop/python) covers the
 rest, for example schedules and steps that run at the same time.
+
+In another language, only the sign-in is specific to prokube: read the token
+from the file `TEMPORAL_TOKEN_FILE` and pass it as the API key, as in
+[`connect.py`](./01-first-workflow/connect.py). Read it again every minute,
+because it expires.

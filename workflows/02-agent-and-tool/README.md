@@ -6,7 +6,7 @@ the workflow, so it is the same in every run.
 
 ## Prerequisites
 
-- A Lab with access to Temporal and the libraries, see
+- `kubectl` access to your workspace, see
   [Run the examples](../README.md#run-the-examples).
 - The agent `web-researcher` from
   [`kagent/05-agent-with-mcp`](../../kagent/05-agent-with-mcp/), deployed.
@@ -31,37 +31,29 @@ workspace and refuses calls from other workspaces.
 or the tool is down, the run waits and tries again. If the agent itself fails or
 asks a question back, the run fails with that message.
 
-## Your Lab as the worker
-
-```bash
-python worker.py
-```
-
-In a second terminal:
-
-```bash
-python start.py https://prokube.ai
-```
-
-`start.py` asks Temporal for a new run with the Temporal SDK and waits for its
-result. The summary is printed and saved as the note `https-prokube.ai`.
-The worker may log `Session termination failed: 202`, which is harmless.
-
-## A Deployment as the worker
-
-Instead of your Lab, a Deployment can be the worker, as in
-[`01-first-workflow`](../01-first-workflow/#a-deployment-as-the-worker). Stop the
-worker in your Lab first:
+## Deploy
 
 ```bash
 kubectl apply -k .
 kubectl rollout status deployment/summarize-page
-python start.py https://prokube.ai
 ```
 
-## Clean up
+[`01-first-workflow`](../01-first-workflow/#deploy) explains the files. To
+develop, you can use [a Lab as the worker](../01-first-workflow/#develop-in-a-lab)
+here, too.
 
-Stop the worker in your Lab with Ctrl+C and delete the Deployment:
+## Try it
+
+```bash
+kubectl exec deployment/summarize-page -- uv run start.py https://prokube.ai
+```
+
+`start.py` asks Temporal for a new run with the Temporal SDK and waits for its
+result. The summary is printed and saved as the note `https-prokube.ai`. The
+[Workflows page](/pkui/workflows) shows the agent's answer and the call of the
+tool. The worker may log `Session termination failed: 202`, which is harmless.
+
+## Clean up
 
 ```bash
 kubectl delete deployment,serviceaccount,configmap -l app=summarize-page

@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["temporalio==1.38.0"]
+# ///
 """Start one run and wait for its result: python start.py screws"""
 
 import asyncio

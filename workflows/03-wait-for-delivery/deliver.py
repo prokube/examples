@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["temporalio==1.38.0"]
+# ///
 """Report a delivery to the waiting run: python deliver.py screws 7"""
 
 import asyncio
