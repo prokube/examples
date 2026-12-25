@@ -13,7 +13,7 @@ For batch jobs on data, use [pipelines](../pipelines/) instead.
 
 | Example | What it shows |
 |---|---|
-| [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, as a Deployment and in a Lab |
+| [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, in a Lab and as a Deployment |
 | [`02-agent-and-tool`](./02-agent-and-tool/) | A workflow that uses an agent and an MCP tool |
 | [`03-wait-for-delivery`](./03-wait-for-delivery/) | Waiting for something outside, changing the code while runs wait, tests |
 
@@ -22,10 +22,13 @@ Example 02 also needs an agent and a tool from [`kagent`](../kagent/) and
 
 ## Run the examples
 
-You need `kubectl` access to your workspace, for example from your own computer
-or a prokube Lab. Temporal only accepts connections from pods of the workspace,
-so each example runs its worker as a Deployment and its scripts in the worker's
-pod.
+Start with 01 in your prokube Lab, where you can watch the worker and change its
+code quickly. 02 and 03 run as Deployments, and so can 01.
+
+A Lab is not required. From any computer with `kubectl` access to your workspace, you
+can deploy the examples and run their scripts in the worker's pod. Temporal only
+accepts connections from pods of the workspace, so the scripts can't run on your
+computer itself.
 
 Run the commands from the example's folder. Outside a Lab, write
 `kubectl -n <workspace>` instead of `kubectl`.
@@ -35,18 +38,20 @@ Your runs are on the [Workflows page](/pkui/workflows), at
 its result. You can also start and end runs there. **Open in Temporal** leads to
 Temporal's own UI, which shows every recorded event.
 
-### In a Lab
+### Prepare your Lab
 
-While you develop, a Lab can run the workers and scripts directly, see
-[Develop in a Lab](./01-first-workflow/README.md#develop-in-a-lab). New Labs
-have access to Temporal: when you create one, leave **Run workflows on
-Temporal** under **Advanced Options** switched on. Install the libraries once:
+Your Lab needs access to Temporal: **Run workflows on Temporal** under
+**Configurations**. New Labs have it, unless you switch it off under **Advanced
+Options**. For an older Lab, select it with **Edit**. Without it, the worker stops
+with `KeyError: 'TEMPORAL_ADDRESS'`.
+
+Install the libraries once:
 
 ```bash
 pip install temporalio==1.38.0 mcp==1.30.0
 ```
 
-[`workflows.ipynb`](./workflows.ipynb) runs all three examples in a Lab.
+[`workflows.ipynb`](./workflows.ipynb) runs all three examples from a Lab.
 
 ## How workflows are built
 
@@ -56,8 +61,8 @@ pip install temporalio==1.38.0 mcp==1.30.0
   gives the time).
 - **Activity** (`activities.py`): one step. Any code. Temporal repeats it if it
   fails, so running it twice must do no harm.
-- **Worker** (`worker.py`): the program that runs both, as a Deployment or in a
-  Lab. One worker can run several workflows if they are written in the same
+- **Worker** (`worker.py`): the program that runs both, in a Lab or as a
+  Deployment. One worker can run several workflows if they are written in the same
   language. Nothing is lost while no worker runs.
 - **Task queue**: the name that connects a started run with its worker.
 - **Identity** (`connect.py`): a worker signs in as the ServiceAccount of its

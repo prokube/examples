@@ -44,7 +44,7 @@ kubectl rollout status deployment/summarize-page
 ```
 
 [`01-first-workflow`](../01-first-workflow/#deploy) explains the files. To
-develop, you can use [a Lab as the worker](../01-first-workflow/#develop-in-a-lab)
+develop, you can use [a Lab as the worker](../01-first-workflow/#run-it-in-your-lab)
 here, too.
 
 ## Try it

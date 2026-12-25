@@ -14,6 +14,7 @@ class Order:
 
 @activity.defn
 async def check_stock(item: str) -> int:
+    print(f"checking the stock of {item}", flush=True)
     return 3
 
 
