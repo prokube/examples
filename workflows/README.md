@@ -72,12 +72,12 @@ pip install temporalio==1.38.0 mcp==1.30.0
 ## Write your own
 
 Copy the example that is closest to your process and add what you need from the
-others: most processes call something, as in 02, and wait for something, as in 03.
+others: most processes start with an event in another system, as in 04, call
+something, as in 02, and wait for something, as in 03.
 Replace the name, such as `order-item`, everywhere in the folder: it names the task
-queue, the Deployment and its label, the ServiceAccount and the ConfigMap.
-
-Most processes start with an event in another system, such as an order or an e-mail.
-[`04-events-from-outside`](./04-events-from-outside/) shows how it reaches a run.
+queue, the Deployment and its label, the ServiceAccount and the ConfigMap. If you use
+a receiver as in 04, change the names there, too: with a wrong task queue it starts
+runs that no worker picks up.
 
 Temporal's [Python guide](https://docs.temporal.io/develop/python) covers the
 rest, for example schedules and steps that run at the same time.
@@ -92,14 +92,16 @@ because it expires.
 - **Build an image** with your code and its packages, see
   [Build an image](./01-first-workflow/README.md#build-an-image). The ConfigMaps
   only keep the examples short.
-- **Limit the retries.** Without `schedule_to_close_timeout`, as in 02, a step
-  that can't work, for example because of a wrong address, is tried forever.
+- **Limit the retries.** Set `schedule_to_close_timeout`, as 02 does. Without it, a
+  step that can't work, for example because of a wrong address, is tried forever.
 - **Tell somebody about failures.** Nobody gets a message when a run fails. Catch
   `ActivityError` in the workflow and call a step that opens a ticket or sends a
-  message. The [Workflows page](/pkui/workflows) lists failed runs.
-- **Write only once.** Send a key with every write, as `send_order` does in 03. If
-  runs may be started again by hand, build it from your own ID, such as the order
-  number, instead of the run ID.
+  message. The [Workflows page](/pkui/workflows) lists failed runs. A bug in the
+  workflow's own code doesn't end a run: it is shown as **Stuck** and goes on once you
+  deploy a fix.
+- **Write only once.** Send a key with every write, so that the other system ignores a
+  repeated one. `send_order` in 03 shows how to build it. If runs may be started again
+  by hand, use your own ID, such as the order number, instead of the run ID.
 - **Keep secrets out of inputs and results.** Temporal stores them, and everyone in
   the workspace can read them. Steps read passwords from a Kubernetes Secret.
   Think about personal data, too.

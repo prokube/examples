@@ -22,6 +22,9 @@ def delivery(self, amount: int) -> None:
 await workflow.wait_condition(lambda: self.delivered is not None, timeout=timedelta(days=14))
 ```
 
+This run expects one delivery and then ends. If there can be several, send an ID with
+each, collect them by it and wait until everything is there.
+
 [`deliver.py`](./deliver.py) sends the signal with the Temporal SDK. In practice
 this would be a script or service in this workspace. Its pod needs the label
 `access-temporal: "true"`. For programs outside the cluster, see

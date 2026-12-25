@@ -134,7 +134,7 @@ In its pod, start the scripts with `python` instead of `uv run`.
 
 ## One worker for several workflows
 
-The three examples have a Deployment each, so that you can try them one by one.
+Examples 01 to 03 have a Deployment each, so that you can try them one by one.
 They could also share one: a worker can run many workflows if they are written in
 the same language, work with the same packages and may have the same access. One
 `worker.py` then lists them all:

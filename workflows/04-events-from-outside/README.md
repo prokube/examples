@@ -13,26 +13,37 @@ Temporal.
 
 ## How it works
 
-[`receiver.py`](./receiver.py) has one address for each kind of event:
+[`receiver.py`](./receiver.py) has one path for each kind of event:
 
 | Event | What the receiver does |
 |---|---|
-| `POST /orders` | Starts a run that is named after the order number |
+| `POST /orders` | Starts a run with the workflow ID `order-<number>` |
 | `POST /orders/<number>/delivery` | Sends the signal `delivery` to this run |
 
 Three things matter in every receiver:
 
-- **Find the right run.** The order number is part of the run's name, so later events
-  find it.
+- **Find the right run.** The order number is part of the workflow ID, so later events
+  find the run.
 - **Expect the same event twice.** Senders repeat an event if they get no answer.
-  With `REJECT_DUPLICATE`, Temporal refuses a second run of the same name, as long as
-  it keeps the first one. Signals have no such check. If a repeated one would do
-  harm, send the event's ID along and let the workflow skip IDs it knows.
-- **Allow only what you need.** A sender can do what the receiver has an address for,
-  and nothing else. It can't see, stop or start other runs.
+  With `REJECT_DUPLICATE`, Temporal refuses a second run with the same ID until it
+  deletes the first one, by default 30 days after its end. Signals have no such check.
+  The workflow of 03 expects one delivery and then ends. If there can be several, send
+  an ID with each and collect them by it.
+- **Tell the sender whether to try again.** Many senders decide it by the status code:
 
-[`receiver.yaml`](./receiver.yaml) runs it as a Knative Service. prokube gives each of
-them an address outside the cluster, which needs an API key.
+  | Code | Meaning | Try again? |
+  |---|---|---|
+  | `200` | Temporal has the event, or already had this order | No |
+  | `409` | The order is already closed | No |
+  | Other `4xx` | The event is invalid or too large, or the API key is wrong | No |
+  | `500` | Temporal can't be reached | Yes |
+  | `503` | The order isn't open, usually because it hasn't arrived yet | Yes |
+
+With a key for this receiver, a program can start orders and report deliveries, and
+nothing else. If one sender may only do one of them, deploy a receiver for each.
+
+[`receiver.yaml`](./receiver.yaml) runs it as a Knative Service. prokube gives
+every Knative Service an address outside the cluster, which needs an API key.
 
 ## Deploy
 
@@ -60,7 +71,8 @@ Send an order:
 
 ```bash
 curl "$EVENTS_URL/orders" -H "Authorization: Bearer $PROKUBE_API_KEY" \
-  --json '{"number": "4711", "item": "screws", "amount": 7}'
+  -H "Content-Type: application/json" \
+  -d '{"number": "4711", "item": "screws", "amount": 7}'
 ```
 
 ```text
@@ -72,7 +84,8 @@ the [Workflows page](/pkui/workflows) until you report the delivery:
 
 ```bash
 curl "$EVENTS_URL/orders/4711/delivery" -H "Authorization: Bearer $PROKUBE_API_KEY" \
-  --json '{"amount": 5}'
+  -H "Content-Type: application/json" \
+  -d '{"amount": 5}'
 ```
 
 The run ends with `received 5 of 7 x screws`.
