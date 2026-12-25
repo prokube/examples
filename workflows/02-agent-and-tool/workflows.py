@@ -16,11 +16,13 @@ class SummarizePage:
             ask_agent,
             Question("web-researcher", f"Summarize {url} in three sentences."),
             start_to_close_timeout=timedelta(minutes=30),  # for one attempt
+            schedule_to_close_timeout=timedelta(days=1),  # for all attempts
             heartbeat_timeout=timedelta(seconds=30),  # try again if the worker is gone
         )
         await workflow.execute_activity(
             save_note,
             Note(url, summary),
             start_to_close_timeout=timedelta(minutes=1),
+            schedule_to_close_timeout=timedelta(days=1),
         )
         return summary

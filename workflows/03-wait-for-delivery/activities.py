@@ -1,8 +1,4 @@
-"""The steps: normal Python that may be slow or fail.
-
-Temporal can run a step twice. Real ones pass an ID that stays the same, so that the
-other system ignores the second call, see ask_agent in 02-agent-and-tool.
-"""
+"""The steps: normal Python that may be slow or fail."""
 
 from dataclasses import dataclass
 
@@ -17,7 +13,11 @@ class Order:
 
 @activity.defn
 async def send_order(order: Order) -> str:
-    return f"ordered {order.amount} x {order.item}"
+    # Temporal can run a step twice. This key is the same each time. Send it along, so
+    # that the other system ignores the second call.
+    info = activity.info()
+    key = f"{info.workflow_run_id}-{info.activity_id}"
+    return f"ordered {order.amount} x {order.item}, key {key}"
 
 
 @activity.defn

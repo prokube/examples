@@ -12,10 +12,7 @@ from temporalio.worker import Replayer
 
 from workflows import OrderItem
 
-OPEN = (
-    "TaskQueue = 'order-item' AND WorkflowType = 'OrderItem' "
-    "AND ExecutionStatus = 'Running'"
-)
+OPEN = "TaskQueue = 'order-item' AND ExecutionStatus = 'Running'"
 
 
 async def main() -> bool:

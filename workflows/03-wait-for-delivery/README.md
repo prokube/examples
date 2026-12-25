@@ -57,9 +57,9 @@ received 5 of 7 x screws
 
 ## Change the workflow
 
-Add a new step to `worker.py` and to the fake steps in
-[`test_workflows.py`](./test_workflows.py), too. The test runs the process without a
-cluster and skips the 14 days:
+Write a new step in `activities.py`, call it in `workflows.py` and list it in
+`worker.py`. Add a fake one to [`test_workflows.py`](./test_workflows.py), too. The
+test runs the process without a cluster and skips the 14 days:
 
 ```bash
 pip install temporalio==1.38.0 pytest
@@ -77,6 +77,13 @@ worker.
 pod=$(kubectl get pod -l app=order-item -o jsonpath='{.items[0].metadata.name}')
 kubectl cp . "$pod:/tmp/new"
 kubectl exec "$pod" -- uv run /tmp/new/check.py
+```
+
+With an image, run it in a pod of the new image:
+
+```bash
+kubectl run check --rm -i --restart=Never --image=<image> \
+  --labels=access-temporal=true -- python check.py
 ```
 
 If a run would get stuck, for example because of a new step before the wait, use

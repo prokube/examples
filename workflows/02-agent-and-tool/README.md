@@ -28,8 +28,13 @@ Both use Agent Gateway's internal address, which needs no API key inside the
 workspace and refuses calls from other workspaces.
 
 [`workflows.py`](./workflows.py) calls them one after the other. While the agent
-or the tool is down, the run waits and tries again. If the agent itself fails or
-asks a question back, the run fails with that message.
+or the tool is down, the run waits and tries again, for up to a day. If the agent
+itself fails or asks a question back, the run fails with that message.
+
+An agent can also give a wrong answer. If your process depends on it, check it in
+the workflow, for example that it is JSON with the fields you need. To ask again,
+call `ask_agent` again in the workflow. A retry of the same step would only get the
+same answer.
 
 ## Deploy
 

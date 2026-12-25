@@ -8,6 +8,7 @@ kind: Deployment
 metadata:
   name: summarize-page
 spec:
+  minReadySeconds: 15  # keeps the old pod if the new code fails at the start
   selector:
     matchLabels:
       app: summarize-page

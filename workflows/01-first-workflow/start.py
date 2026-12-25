@@ -14,7 +14,8 @@ from workflows import Reorder
 
 async def main(item: str) -> None:
     client = await connect()
-    # A second run for the same item can't start while the first one is open.
+    # A second run for the same item can't start while the first one is open. Set
+    # id_reuse_policy to refuse it after that, too, for example for the same e-mail.
     run = await client.start_workflow(
         Reorder.run, item, id=f"reorder-{item}", task_queue="reorder"
     )

@@ -22,8 +22,8 @@ async def connect() -> Client:
     )
 
     def renew() -> None:
-        client.api_key = token()
         asyncio.get_running_loop().call_later(60, renew)
+        client.api_key = token()
 
     renew()
     return client

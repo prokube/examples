@@ -20,7 +20,7 @@ return await workflow.execute_activity(place_order, Order(item, 10 - stock), ...
 
 [`activities.py`](./activities.py) holds the two steps. `place_order` fails on
 its first attempt on purpose. Temporal tries again, with longer pauses each time,
-until it works or reaches a limit you set.
+until it works. [`02-agent-and-tool`](../02-agent-and-tool/) sets a limit.
 
 [`worker.py`](./worker.py) runs both.
 
@@ -32,11 +32,11 @@ kubectl rollout status deployment/reorder
 ```
 
 - [`worker.yaml`](./worker.yaml) runs the worker in a public Python image, which
-  installs the packages listed in [`worker.py`](./worker.py) when it starts. For
-  a workflow you depend on, build an image with the packages instead.
-- The label `access-temporal: "true"` lets the pod sign in to Temporal.
+  installs the packages listed in [`worker.py`](./worker.py) when it starts.
+- The label `access-temporal: "true"` lets the pod sign in to Temporal, and sets
+  the `TEMPORAL_*` variables that [`connect.py`](./connect.py) reads.
 - [`kustomization.yaml`](./kustomization.yaml) puts the Python files into a
-  ConfigMap.
+  ConfigMap. Normally you would [build an image](#build-an-image).
 
 ## Try it
 
@@ -81,6 +81,27 @@ again, and the run continues. If the log shows nothing, check that `start.py` an
 kubectl logs deployment/reorder
 ```
 
+## Build an image
+
+The examples use a ConfigMap, so that there is nothing to build. Normally, the
+code and its packages are in an image, as in
+[Temporal's guide](https://docs.temporal.io/production-deployment/worker-deployments/deploy-workers-to-aws-eks).
+Then a worker starts without downloading anything, and you can scan the image and
+go back to an older one.
+
+Build it with the [`Dockerfile`](./Dockerfile), with a new tag for each change. In
+a Lab, add `--builder pk-builder`:
+
+```bash
+docker buildx build --platform linux/amd64 --push -t <registry>/reorder:1 .
+```
+
+Deploy it with **Create worker** on the [Workflows page](/pkui/workflows). Or set
+it as the `image` in `worker.yaml`, and remove `command`, `workingDir`, `env`,
+`volumeMounts` and `volumes` there, and the ConfigMap in `kustomization.yaml`.
+
+In its pod, start the scripts with `python` instead of `uv run`.
+
 ## Develop in a Lab
 
 A Lab can be the worker, too. You see its output and restart it after a change,
@@ -122,12 +143,13 @@ this worker.
 ## Change the code
 
 Run `kubectl apply -k .` again. It creates a new ConfigMap, and the Deployment
-starts a new pod with it. Open runs are not lost: a run that waits continues
-with the new code, and a step that was running starts again.
+starts a new pod with it. A new image tag does the same. Open runs are not lost: a
+run that waits continues with the new code, and a step that was running starts
+again.
 
-With GitOps, commit the change instead, and Argo CD applies this folder. Editors of the
-workspace can still run other code. If only reviewed code may run, use a separate
-workspace in which people are viewers.
+With GitOps, commit the change instead, and Argo CD applies this folder. If only
+reviewed code may run, use a separate workspace in which people are viewers:
+editors could still deploy other code with `kubectl`.
 
 The ConfigMap can't be edited in place, because a running worker breaks when
 its files change. If you add, remove or reorder steps, read
