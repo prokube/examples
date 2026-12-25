@@ -16,14 +16,15 @@ For batch jobs on data, use [pipelines](../pipelines/) instead.
 | [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, in a Lab and as a Deployment |
 | [`02-agent-and-tool`](./02-agent-and-tool/) | A workflow that uses an agent and an MCP tool |
 | [`03-wait-for-delivery`](./03-wait-for-delivery/) | Waiting for something outside, changing the code while runs wait, tests |
+| [`04-events-from-outside`](./04-events-from-outside/) | Starting runs and sending them events from outside the cluster |
 
 Example 02 also needs an agent and a tool from [`kagent`](../kagent/) and
-[`mcp-servers`](../mcp-servers/).
+[`mcp-servers`](../mcp-servers/), and 04 uses the workflow of 03.
 
 ## Run the examples
 
 Start with 01 in your prokube Lab, where you can watch the worker and change its
-code quickly. 02 and 03 run as Deployments, and so can 01.
+code quickly. The others run in pods of their own, and so can 01.
 
 A Lab is not required. From any computer with `kubectl` access to your workspace, you
 can deploy the examples and run their scripts in the worker's pod. Temporal only
@@ -51,7 +52,7 @@ Install the libraries once:
 pip install temporalio==1.38.0 mcp==1.30.0
 ```
 
-[`workflows.ipynb`](./workflows.ipynb) runs all three examples from a Lab.
+[`workflows.ipynb`](./workflows.ipynb) runs 01, 02 and 03 from a Lab.
 
 ## How workflows are built
 
@@ -75,10 +76,8 @@ others: most processes call something, as in 02, and wait for something, as in 0
 Replace the name, such as `order-item`, everywhere in the folder: it names the task
 queue, the Deployment and its label, the ServiceAccount and the ConfigMap.
 
-A run starts from inside the workspace. For an event from outside, such as an
-e-mail, use a pod that looks for new ones and starts a run for each, like
-[`start.py`](./01-first-workflow/start.py). It needs the label
-`access-temporal: "true"`.
+Most processes start with an event in another system, such as an order or an e-mail.
+[`04-events-from-outside`](./04-events-from-outside/) shows how it reaches a run.
 
 Temporal's [Python guide](https://docs.temporal.io/develop/python) covers the
 rest, for example schedules and steps that run at the same time.

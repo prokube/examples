@@ -1,0 +1,8 @@
+# Tells kustomize where a Knative Service names its ConfigMap.
+nameReference:
+- kind: ConfigMap
+  version: v1
+  fieldSpecs:
+  - path: spec/template/spec/volumes/configMap/name
+    group: serving.knative.dev
+    kind: Service

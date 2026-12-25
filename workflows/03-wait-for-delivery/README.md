@@ -24,7 +24,8 @@ await workflow.wait_condition(lambda: self.delivered is not None, timeout=timede
 
 [`deliver.py`](./deliver.py) sends the signal with the Temporal SDK. In practice
 this would be a script or service in this workspace. Its pod needs the label
-`access-temporal: "true"`.
+`access-temporal: "true"`. For programs outside the cluster, see
+[`04-events-from-outside`](../04-events-from-outside/).
 
 ## Deploy
 

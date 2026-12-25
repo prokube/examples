@@ -1,0 +1,14 @@
+resources:
+- receiver.yaml
+configurations:
+- knative.yaml
+labels:
+- pairs:
+    app: order-events
+generatorOptions:
+  immutable: true
+configMapGenerator:
+- name: order-events
+  files:
+  - connect.py
+  - receiver.py
