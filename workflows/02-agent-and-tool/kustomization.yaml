@@ -9,6 +9,7 @@ configMapGenerator:
 - name: summarize-page
   files:
   - activities.py
+  - approve.py
   - connect.py
   - start.py
   - worker.py

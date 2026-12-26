@@ -1,8 +1,8 @@
-# Use an agent and a tool
+# An agent proposes, a person approves
 
-This example lets an agent summarize a web page and saves the summary with an
-MCP tool. The agent only writes the text. What happens with it is decided by
-the workflow, so it is the same in every run.
+This example lets an agent summarize a web page. A person reads the summary, and
+only if they approve it, the workflow saves it with an MCP tool. The agent itself has
+no tool for saving.
 
 ## Prerequisites
 
@@ -27,14 +27,19 @@ the workflow, so it is the same in every run.
 Both use Agent Gateway's internal address, which needs no API key inside the
 workspace and refuses calls from other workspaces.
 
-[`workflows.py`](./workflows.py) calls them one after the other. While the agent
-or the tool is down, the run waits and tries again, for up to a day. If the agent
-itself fails or asks a question back, the run fails with that message.
+[`workflows.py`](./workflows.py) calls the first, waits up to 14 days for a
+decision, and then calls the second or ends. The decision is a signal, and the first
+one counts. While the agent or the tool is down, the run tries again for up to a day.
+If the agent itself fails or asks a question back, the run fails with that message.
 
-An agent can also give a wrong answer. If your process depends on it, check it in
-the workflow, for example that it is JSON with the fields you need. To ask again,
-call `ask_agent` again in the workflow. A retry of the same step would only get the
-same answer.
+The person sees exactly the text that is saved. If your process does more than that,
+show them facts that the workflow has looked up itself, too, not only what the agent
+says. Not every step needs a person: the workflow can also check the answer and ask
+only in some cases, for example above an amount.
+
+If something must never happen without a person, don't use an MCP server for it, since
+other agents of the workspace may use it, too. Call the system directly in an activity,
+with a password from a Secret that only the worker gets.
 
 ## Deploy
 
@@ -53,10 +58,34 @@ here, too.
 kubectl exec deployment/summarize-page -- uv run start.py https://prokube.ai
 ```
 
-`start.py` asks Temporal for a new run with the Temporal SDK and waits for its
-result. The summary is printed and saved as the note `https-prokube.ai`. The
-[Workflows page](/pkui/workflows) shows the agent's answer and the call of the
-tool. The worker may log `Session termination failed: 202`, which is harmless.
+The run asks the agent and then waits for you. Read the summary and decide, with the
+ID that `start.py` has printed:
+
+```bash
+kubectl exec -it deployment/summarize-page -- uv run approve.py summarize-1a2b3c4d
+```
+
+```text
+Save this summary? [y/n] y
+saved the summary of https://prokube.ai
+```
+
+The summary is now the note `https-prokube.ai`. The [Workflows page](/pkui/workflows)
+shows the agent's answer, the decision and the call of the tool. The worker may log
+`Session termination failed: 202`, which is harmless.
+
+### Approve with your own name
+
+`approve.py` signs in as the pod it runs in, so the run records the pod as the one who
+decided. To be recorded yourself, use one of these:
+
+- **Temporal's UI:** open the run on the Workflows page and follow **Open in Temporal**.
+  The result of `ask_agent` is the summary. Choose **Send a Signal** with the name
+  `approve` and the input `true` or `false`.
+- **Your computer:** run `approve.py` there, see
+  [Run them on your computer](../README.md#run-them-on-your-computer).
+
+Every editor of the workspace can decide this way.
 
 ## Clean up
 
