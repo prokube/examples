@@ -1,0 +1,16 @@
+resources:
+- worker.yaml
+labels:
+- pairs:
+    app: order-item
+generatorOptions:
+  immutable: true
+configMapGenerator:
+- name: order-item
+  files:
+  - activities.py
+  - connect.py
+  - deliver.py
+  - start.py
+  - worker.py
+  - workflows.py
