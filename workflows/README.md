@@ -15,7 +15,7 @@ For a short process with fixed steps, an agent with your own code can be enough,
 | Example | What it shows |
 |---|---|
 | [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, in a Lab and as a Deployment |
-| [`02-agent-and-tool`](./02-agent-and-tool/) | A workflow that uses an agent and an MCP tool |
+| [`02-agent-and-tool`](./02-agent-and-tool/) | An agent proposes, a person approves, the workflow acts with an MCP tool |
 | [`03-wait-for-delivery`](./03-wait-for-delivery/) | Waiting for something outside, changing the code while runs wait, tests |
 | [`04-events-from-outside`](./04-events-from-outside/) | Starting runs and sending them events from outside the cluster |
 
@@ -29,9 +29,7 @@ code quickly. The others run in pods of their own, and so can 01.
 
 A Lab is not required. From any computer with `kubectl` access to your workspace, you
 can deploy the examples and run their scripts in the worker's pod. You can also run them
-[on your computer](#run-them-on-your-computer) itself. To try Temporal there without
-prokube, use its
-[quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python).
+[on your computer](#run-them-on-your-computer) itself.
 
 Run the commands from the example's folder. Outside a Lab, write
 `kubectl -n <workspace>` instead of `kubectl`.
@@ -58,28 +56,41 @@ pip install temporalio==1.38.0 mcp==1.30.0
 
 ### Run them on your computer
 
-Sign in with `pk`, the command line of the
-[prokube SDK](https://github.com/prokube/prokube-sdk), and tell the scripts where
-Temporal is:
+With your own editor and debugger, you try a change without building or deploying
+anything. The runs are in your workspace, and you see them on the Workflows page.
+
+Install [uv](https://docs.astral.sh/uv/) and `pk`, the command line of the
+[prokube SDK](https://github.com/prokube/prokube-sdk), sign in, and tell the scripts
+where Temporal is:
 
 ```bash
-pip install temporalio==1.38.0 mcp==1.30.0 \
-  'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@v1.1.0'
+uv tool install 'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk@v1.1.0'
 pk auth login https://<your-prokube-domain> --workspace <workspace>
 export TEMPORAL_ADDRESS=<your-prokube-domain>:443
 export TEMPORAL_NAMESPACE=<workspace>
-export TEMPORAL_API_KEY=$(pk auth token)
 ```
 
-In this terminal, the scripts then work as in a Lab, with the rights you have in the
-workspace. After a day, the token expires: run the last line again and restart the
-worker.
+Then run the scripts with uv, which installs their libraries:
 
-- **Don't take work from others.** If a worker for the same task queue runs in the
-  cluster, too, both share the work. Stop it, or use another task queue in `worker.py`
-  and `start.py`.
-- **Agents and tools stay in the cluster.** Your computer can start runs of 02, but its
-  worker has to run in the cluster or in a Lab.
+```bash
+cd 01-first-workflow
+uv run worker.py
+```
+
+You have the same rights as in the prokube UI: editors can run workers and start runs.
+
+- **Use a task queue of your own**, for example `reorder-anna` in `worker.py` and
+  `start.py`. With the same name as a worker in the cluster, both share the work, and
+  some steps of real runs end up on your computer.
+- **To stop at breakpoints**, set `TEMPORAL_DEBUG=1`. Otherwise Temporal treats a
+  workflow that stands still for two seconds as broken.
+- **Agents and tools stay in the cluster.** You can start and approve runs of 02 from
+  your computer, but its worker has to run in the cluster or in a Lab.
+
+Without prokube, you can develop with
+[Temporal's own server](https://docs.temporal.io/develop/python/set-up-your-local-python)
+on your computer, or with tests that need no server, as in
+[03](./03-wait-for-delivery/README.md#change-the-workflow).
 
 ## How workflows are built
 
@@ -96,9 +107,9 @@ worker.
 - **[Task queue](https://docs.temporal.io/task-queue)**: holds the work until a worker
   takes it. Its name connects a started run with its worker.
 - **[Signal](https://docs.temporal.io/sending-messages)**: a message to a run that
-  waits, such as the delivery in 03.
+  waits, such as the approval in 02 or the delivery in 03.
 - **Identity** (`connect.py`): a worker signs in as the ServiceAccount of its
-  pod. There is no password or API key.
+  pod, and on your computer as you. There is no password or API key.
 
 ## Write your own
 
