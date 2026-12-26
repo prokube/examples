@@ -13,8 +13,8 @@ in to Temporal without a password.
 | Starter, [`run_workflow.py`](./run_workflow.py): asks for a transfer | A script you run | Your own app, such as an online shop |
 | Bank, [`banking_service.py`](./banking_service.py) | A list in the worker's memory | The API of a bank |
 
-Worker and starter talk only to Temporal, which is part of prokube. It records every
-finished step, so a transfer continues after a crash.
+Worker and starter talk only to the Temporal server, which prokube runs for you. It records
+every finished step, so a transfer continues after a crash.
 
 ## Run it in your Lab
 
