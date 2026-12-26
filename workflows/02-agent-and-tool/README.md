@@ -80,8 +80,8 @@ shows the agent's answer, the decision and the call of the tool. The worker may 
 decided. To be recorded yourself, use one of these:
 
 - **Temporal's UI:** open the run on the Workflows page and follow **Open in Temporal**.
-  The result of `ask_agent` is the summary. Choose **Send a Signal** with the name
-  `approve` and the input `true` or `false`.
+  The result of `ask_agent` is the summary. Choose **More Actions > Send a Signal**, the
+  name `approve` and as data `true` or `false`.
 - **Your computer:** run `approve.py` there, see
   [Run them on your computer](../README.md#run-them-on-your-computer).
 
