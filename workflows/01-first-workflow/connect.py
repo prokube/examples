@@ -9,6 +9,8 @@ from temporalio.client import Client
 
 def token() -> str:
     """Return the pod's current token. Kubernetes renews the file."""
+    if api_key := os.environ.get("TEMPORAL_API_KEY"):  # on your own computer
+        return api_key
     return Path(os.environ["TEMPORAL_TOKEN_FILE"]).read_text(encoding="utf-8")
 
 
@@ -18,7 +20,7 @@ async def connect() -> Client:
         os.environ["TEMPORAL_ADDRESS"],
         namespace=os.environ["TEMPORAL_NAMESPACE"],
         api_key=token(),
-        tls=False,
+        tls="TEMPORAL_API_KEY" in os.environ,
     )
 
     def renew() -> None:

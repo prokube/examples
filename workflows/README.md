@@ -28,9 +28,9 @@ Start with 01 in your prokube Lab, where you can watch the worker and change its
 code quickly. The others run in pods of their own, and so can 01.
 
 A Lab is not required. From any computer with `kubectl` access to your workspace, you
-can deploy the examples and run their scripts in the worker's pod. Temporal only
-accepts connections from pods of the workspace, so the scripts can't run on your
-computer itself. To try Temporal there without prokube, use its
+can deploy the examples and run their scripts in the worker's pod. You can also run them
+[on your computer](#run-them-on-your-computer) itself. To try Temporal there without
+prokube, use its
 [quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python).
 
 Run the commands from the example's folder. Outside a Lab, write
@@ -55,6 +55,31 @@ pip install temporalio==1.38.0 mcp==1.30.0
 ```
 
 [`workflows.ipynb`](./workflows.ipynb) runs 01, 02 and 03 from a Lab.
+
+### Run them on your computer
+
+Sign in with `pk`, the command line of the
+[prokube SDK](https://github.com/prokube/prokube-sdk), and tell the scripts where
+Temporal is:
+
+```bash
+pip install temporalio==1.38.0 mcp==1.30.0 \
+  'prokube-sdk[cli] @ git+https://github.com/prokube/prokube-sdk.git@v1.1.0'
+pk auth login https://<your-prokube-domain> --workspace <workspace>
+export TEMPORAL_ADDRESS=<your-prokube-domain>:443
+export TEMPORAL_NAMESPACE=<workspace>
+export TEMPORAL_API_KEY=$(pk auth token)
+```
+
+In this terminal, the scripts then work as in a Lab, with the rights you have in the
+workspace. After a day, the token expires: run the last line again and restart the
+worker.
+
+- **Don't take work from others.** If a worker for the same task queue runs in the
+  cluster, too, both share the work. Stop it, or use another task queue in `worker.py`
+  and `start.py`.
+- **Agents and tools stay in the cluster.** Your computer can start runs of 02, but its
+  worker has to run in the cluster or in a Lab.
 
 ## How workflows are built
 
