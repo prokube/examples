@@ -14,18 +14,34 @@ For a short process with fixed steps, an agent with your own code can be enough,
 
 | Example | What it shows |
 |---|---|
-| [`01-first-workflow`](./01-first-workflow/) | Steps, retries and waiting, in a Lab and as a Deployment |
-| [`02-agent-and-tool`](./02-agent-and-tool/) | An agent proposes, a person approves, the workflow acts with an MCP tool |
-| [`03-wait-for-delivery`](./03-wait-for-delivery/) | Waiting for something outside, changing the code while runs wait, tests |
-| [`04-events-from-outside`](./04-events-from-outside/) | Starting runs and sending them events from outside the cluster |
+| [`01-money-transfer`](./01-money-transfer/) | The basics, with Temporal's own example: steps, retries, undoing a step, and repairing a process while it runs |
+| [`02-collect-quotes`](./02-collect-quotes/) | A process over weeks, with two kagent agents, deadlines, reminders and the decision of a person |
+| [`03-quotes-from-outside`](./03-quotes-from-outside/) | How other systems start this process and send it messages |
 
-Example 02 also needs an agent and a tool from [`kagent`](../kagent/) and
-[`mcp-servers`](../mcp-servers/), and 04 uses the workflow of 03.
+02 needs a model for its agents, and 03 uses the process of 02.
+
+## How the parts fit together
+
+```mermaid
+flowchart LR
+  A[Your app or script] -- starts a run --> T[(Temporal)]
+  W[Worker: your code] <-- asks for the next step --> T
+  W -- calls --> K[Agents in kagent]
+  W -- calls --> S[Other systems]
+```
+
+- **Temporal** is part of prokube. It records every run and its finished steps, and
+  hands out the next one. It never runs your code.
+- **The worker** is what you deploy: a pod with your process. It has no address, because
+  it asks Temporal for work.
+- **Agents** run in kagent, not in the worker. The process calls an agent for a step that
+  needs judgment, and you can manage, share and trace it like every other agent.
+  Temporal's own AI examples do this differently: they build the agent into the workflow.
 
 ## Run the examples
 
 Start with 01 in your prokube Lab, where you can watch the worker and change its
-code quickly. The others run in pods of their own, and so can 01.
+code quickly. 02 and 03 run in pods of their own, and so can 01.
 
 A Lab is not required. From any computer with `kubectl` access to your workspace, you
 can deploy the examples and run their scripts in the worker's pod. You can also run them
@@ -49,10 +65,10 @@ with `KeyError: 'TEMPORAL_ADDRESS'`.
 Install the libraries once:
 
 ```bash
-pip install temporalio==1.38.0 mcp==1.30.0
+pip install temporalio==1.38.0 httpx
 ```
 
-[`workflows.ipynb`](./workflows.ipynb) runs 01, 02 and 03 from a Lab.
+[`workflows.ipynb`](./workflows.ipynb) runs 01 and 02 from a Lab.
 
 ### Run them on your computer
 
@@ -73,24 +89,24 @@ export TEMPORAL_NAMESPACE=<workspace>
 Then run the scripts with uv, which installs their libraries:
 
 ```bash
-cd 01-first-workflow
-uv run worker.py
+cd 01-money-transfer
+uv run --with temporalio==1.38.0 run_worker.py
 ```
 
 You have the same rights as in the prokube UI: editors can run workers and start runs.
 
-- **Use a task queue of your own**, for example `reorder-anna` in `worker.py` and
-  `start.py`. With the same name as a worker in the cluster, both share the work, and
-  some steps of real runs end up on your computer.
+- **Use a task queue of your own**, for example `TRANSFER_MONEY_ANNA` in `shared.py`.
+  With the same name as a worker in the cluster, both share the work, and some steps of
+  real runs end up on your computer.
 - **To stop at breakpoints**, set `TEMPORAL_DEBUG=1`. Otherwise Temporal treats a
   workflow that stands still for two seconds as broken.
-- **Agents and tools stay in the cluster.** You can start and approve runs of 02 from
-  your computer, but its worker has to run in the cluster or in a Lab.
+- **Agents and tools stay in the cluster.** You can start runs of 02 from your
+  computer and decide them there, but its worker has to run in the cluster or in a Lab.
 
 Without prokube, you can develop with
 [Temporal's own server](https://docs.temporal.io/develop/python/set-up-your-local-python)
 on your computer, or with tests that need no server, as in
-[03](./03-wait-for-delivery/README.md#change-the-workflow).
+[02](./02-collect-quotes/README.md#test-it).
 
 ## How workflows are built
 
@@ -101,38 +117,37 @@ on your computer, or with tests that need no server, as in
   (`workflow.now()` gives the time).
 - **[Activity](https://docs.temporal.io/activities)** (`activities.py`): one step. Any
   code. Temporal repeats it if it fails, so running it twice must do no harm.
-- **[Worker](https://docs.temporal.io/workers)** (`worker.py`): the program that runs
-  both, in a Lab or as a Deployment. One worker can run several workflows if they are
-  written in the same language. Nothing is lost while no worker runs.
+- **[Worker](https://docs.temporal.io/workers)** (`worker.py`, in 01 `run_worker.py`):
+  the program that runs both, in a Lab or as a Deployment. One worker can run several
+  workflows if they are written in the same language. Nothing is lost while no worker
+  runs.
 - **[Task queue](https://docs.temporal.io/task-queue)**: holds the work until a worker
   takes it. Its name connects a started run with its worker.
 - **[Signal](https://docs.temporal.io/sending-messages)**: a message to a run that
-  waits, such as the approval in 02 or the delivery in 03.
-- **Identity** (`connect.py`): a worker signs in as the ServiceAccount of its
-  pod, and on your computer as you. There is no password or API key.
+  waits, such as a quote or the decision in 02.
+- **Identity** (`connect.py`, in 01 `client_provider.py`): a worker signs in as the
+  ServiceAccount of its pod, and on your computer as you. There is no password or API
+  key.
 
 ## Write your own
 
-Copy the example that is closest to your process and add what you need from the
-others: most processes start with an event in another system, as in 04, call
-something, as in 02, and wait for something, as in 03.
-Replace the name, such as `order-item`, everywhere in the folder: it names the task
-queue, the Deployment and its label, the ServiceAccount and the ConfigMap. If you use
-a receiver as in 04, change the names there, too: with a wrong task queue it starts
-runs that no worker picks up.
+Copy `02-collect-quotes` and take away what you don't need. Replace the name
+`collect-quotes` everywhere in the folder: it names the task queue, the Deployment and its
+label, the ServiceAccount and the ConfigMap. If you use the receiver of 03, change the
+names there, too: with a wrong task queue it starts runs that no worker picks up.
 
 Temporal's [Python guide](https://docs.temporal.io/develop/python) covers the
-rest, for example schedules and steps that run at the same time.
+rest, for example [schedules](https://docs.temporal.io/develop/python/workflows/schedules).
 
 In another language, only the sign-in is specific to prokube: read the token
 from the file `TEMPORAL_TOKEN_FILE` and pass it as the API key, as in
-[`connect.py`](./01-first-workflow/connect.py). Read it again every minute,
-because it expires.
+[`connect.py`](./02-collect-quotes/connect.py). Read it again every 30
+seconds, because it expires.
 
 ## Before others depend on it
 
 - **Build an image** with your code and its packages, see
-  [Build an image](./01-first-workflow/README.md#build-an-image). The ConfigMaps
+  [Build an image](./01-money-transfer/README.md#build-an-image). The ConfigMaps
   only keep the examples short.
 - **Limit the retries.** Set `schedule_to_close_timeout`, as 02 does. Without it, a
   step that can't work, for example because of a wrong address, is tried forever.
@@ -145,10 +160,11 @@ because it expires.
   workflow's own code doesn't end a run: it is shown as **Stuck** and goes on once you
   deploy a fix.
 - **Write only once.** Send a key with every write, so that the other system ignores a
-  repeated one. `send_order` in 03 shows how to build it. If runs may be started again
+  repeated one. `place_order` in 02 shows how to build it. If runs may be started again
   by hand, use your own ID, such as the order number, instead of the run ID.
 - **Keep secrets out of inputs and results.** Temporal stores them, and everyone in
   the workspace can read them. Steps read passwords from a Kubernetes Secret.
   Think about personal data, too.
-- **Test before you deploy**, see
-  [Change the workflow](./03-wait-for-delivery/README.md#change-the-workflow).
+- **Test before you deploy**, as in [02](./02-collect-quotes/README.md#test-it), and check
+  that open runs fit the new code, see
+  [Change the code](./01-money-transfer/README.md#change-the-code).
