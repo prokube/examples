@@ -1,15 +1,16 @@
 # Workflow examples
 
-A workflow is a process written in code that may take minutes or weeks: it runs
-steps, calls agents and tools, and waits for other systems.
-[Temporal](https://docs.temporal.io/) records every finished step, so a run
-continues where it was after a crash or a restart.
+A workflow is a process written in code that may take minutes or weeks. It calls
+agents and tools, repeats steps that fail, waits for people and other systems, and
+continues after a crash. The examples run on [Temporal](https://docs.temporal.io/).
 
-The examples are in Python. Temporal has
+They are in Python. Temporal has
 [SDKs for other languages](https://docs.temporal.io/develop), too, such as Go,
 Java and TypeScript.
 
-For batch jobs on data, use [pipelines](../pipelines/) instead.
+For a short process with fixed steps, an agent with your own code can be enough, as in
+[`10-own-image`](../kagent/10-own-image/). For batch jobs on data, use
+[pipelines](../pipelines/).
 
 | Example | What it shows |
 |---|---|
@@ -29,7 +30,8 @@ code quickly. The others run in pods of their own, and so can 01.
 A Lab is not required. From any computer with `kubectl` access to your workspace, you
 can deploy the examples and run their scripts in the worker's pod. Temporal only
 accepts connections from pods of the workspace, so the scripts can't run on your
-computer itself.
+computer itself. To try Temporal there without prokube, use its
+[quickstart](https://docs.temporal.io/develop/python/set-up-your-local-python).
 
 Run the commands from the example's folder. Outside a Lab, write
 `kubectl -n <workspace>` instead of `kubectl`.
@@ -56,16 +58,20 @@ pip install temporalio==1.38.0 mcp==1.30.0
 
 ## How workflows are built
 
-- **Workflow** (`workflows.py`): the order of the steps and what to wait for.
-  Temporal repeats this code to restore a run, so it must not call other
-  systems itself, or use random numbers or the current time (`workflow.now()`
-  gives the time).
-- **Activity** (`activities.py`): one step. Any code. Temporal repeats it if it
-  fails, so running it twice must do no harm.
-- **Worker** (`worker.py`): the program that runs both, in a Lab or as a
-  Deployment. One worker can run several workflows if they are written in the same
-  language. Nothing is lost while no worker runs.
-- **Task queue**: the name that connects a started run with its worker.
+- **[Workflow](https://docs.temporal.io/workflows)** (`workflows.py`): the order of
+  the steps and what to wait for. Temporal repeats this code to restore a run, so it
+  must [decide the same way every time](https://docs.temporal.io/workflow-definition#deterministic-constraints).
+  It must not call other systems itself, or use random numbers or the current time
+  (`workflow.now()` gives the time).
+- **[Activity](https://docs.temporal.io/activities)** (`activities.py`): one step. Any
+  code. Temporal repeats it if it fails, so running it twice must do no harm.
+- **[Worker](https://docs.temporal.io/workers)** (`worker.py`): the program that runs
+  both, in a Lab or as a Deployment. One worker can run several workflows if they are
+  written in the same language. Nothing is lost while no worker runs.
+- **[Task queue](https://docs.temporal.io/task-queue)**: holds the work until a worker
+  takes it. Its name connects a started run with its worker.
+- **[Signal](https://docs.temporal.io/sending-messages)**: a message to a run that
+  waits, such as the delivery in 03.
 - **Identity** (`connect.py`): a worker signs in as the ServiceAccount of its
   pod. There is no password or API key.
 
@@ -94,6 +100,9 @@ because it expires.
   only keep the examples short.
 - **Limit the retries.** Set `schedule_to_close_timeout`, as 02 does. Without it, a
   step that can't work, for example because of a wrong address, is tried forever.
+- **Limit the load.** A worker runs up to 100 steps at the same time. If a model or
+  another system can't take that many, set `max_concurrent_activities` in `worker.py`.
+  The other steps wait in the task queue.
 - **Tell somebody about failures.** Nobody gets a message when a run fails. Catch
   `ActivityError` in the workflow and call a step that opens a ticket or sends a
   message. The [Workflows page](/pkui/workflows) lists failed runs. A bug in the
