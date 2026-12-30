@@ -1,0 +1,17 @@
+resources:
+- worker.yaml
+labels:
+- pairs:
+    app: money-transfer
+generatorOptions:
+  immutable: true
+configMapGenerator:
+- name: money-transfer
+  files:
+  - activities.py
+  - banking_service.py
+  - client_provider.py
+  - run_worker.py
+  - run_workflow.py
+  - shared.py
+  - workflows.py

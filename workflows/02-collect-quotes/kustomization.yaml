@@ -1,0 +1,17 @@
+resources:
+- worker.yaml
+labels:
+- pairs:
+    app: collect-quotes
+generatorOptions:
+  immutable: true
+configMapGenerator:
+- name: collect-quotes
+  files:
+  - activities.py
+  - choose.py
+  - connect.py
+  - send_quote.py
+  - start.py
+  - worker.py
+  - workflows.py

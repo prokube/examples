@@ -1,0 +1,14 @@
+resources:
+- receiver.yaml
+configurations:
+- knative.yaml
+labels:
+- pairs:
+    app: quote-receiver
+generatorOptions:
+  immutable: true
+configMapGenerator:
+- name: quote-receiver
+  files:
+  - connect.py
+  - receiver.py
