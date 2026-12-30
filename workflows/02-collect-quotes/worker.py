@@ -6,6 +6,7 @@
 
 import asyncio
 import signal
+from datetime import timedelta
 
 from temporalio.worker import Worker
 
@@ -24,6 +25,8 @@ async def main() -> None:
         task_queue="collect-quotes",
         workflows=[CollectQuotes],
         activities=[send_message, ask_agent, place_order],
+        # How long it takes at most until a step notices that its run was canceled.
+        max_heartbeat_throttle_interval=timedelta(seconds=5),
     ):
         print("worker is running", flush=True)
         await stop.wait()

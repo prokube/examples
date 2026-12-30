@@ -39,10 +39,10 @@ async def send_message(message: Message) -> None:
 @activity.defn
 async def place_order(order: Order) -> str:
     """Stands in for an order in your ERP system."""
-    # Temporal can run a step twice. This key is the same each time. Send it along, so
-    # that the other system ignores the second call.
+    # Temporal can run a step twice. This key is the same each time, also if somebody
+    # resets the run. Send it along, so that the other system ignores the second call.
     info = activity.info()
-    key = f"{info.workflow_run_id}-{info.activity_id}"
+    key = f"{info.workflow_id}-{info.activity_id}"
     print(f"order to {order.supplier}: {order.item}, key {key}", flush=True)
     return f"ordered {order.item} from {order.supplier}"
 
@@ -86,10 +86,19 @@ async def ask_agent(question: Question) -> str:
             "SendMessage", {"message": message, "configuration": no_waiting}
         )
         task = sent["task"]
-        while task["status"]["state"] in ("TASK_STATE_SUBMITTED", "TASK_STATE_WORKING"):
-            activity.heartbeat(failures)
-            await asyncio.sleep(2)
-            task = await call("GetTask", {"id": task["id"]})
+        working = ("TASK_STATE_SUBMITTED", "TASK_STATE_WORKING")
+        try:
+            while task["status"]["state"] in working:
+                activity.heartbeat(failures)
+                await asyncio.sleep(2)
+                task = await call("GetTask", {"id": task["id"]})
+        except asyncio.CancelledError:
+            # If somebody has ended the run, stop the agent, too. If only the worker
+            # stops, let the agent go on: the next worker picks up its answer.
+            reason = activity.cancellation_details()
+            if reason and (reason.cancel_requested or reason.not_found):
+                await call("CancelTask", {"id": task["id"]})
+            raise
 
     state = task["status"]["state"]
     if state != "TASK_STATE_COMPLETED":
