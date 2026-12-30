@@ -44,15 +44,23 @@ app = FastAPI(lifespan=lifespan, max_body_size=100_000)
 async def new_request(request: Request) -> dict[str, str]:
     """Start a run. The same request sent again doesn't start a second one."""
     workflow_id = f"quotes-{request.number}"
+    details = {"item": request.item, "suppliers": request.suppliers}
     try:
         await app.state.temporal.start_workflow(
             "CollectQuotes",  # by name, so this service doesn't need the workflow's code
-            {"item": request.item, "suppliers": request.suppliers},
+            details,
             id=workflow_id,
             task_queue="collect-quotes",
-            id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,
+            # A request can only be sent again if its run has failed or was canceled.
+            id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE_FAILED_ONLY,
+            memo=details,  # to compare with later requests and quotes
         )
-    except WorkflowAlreadyStartedError:
+    except WorkflowAlreadyStartedError as error:
+        run = app.state.temporal.get_workflow_handle(workflow_id)
+        if await (await run.describe()).memo() != details:
+            raise HTTPException(
+                409, f"request {request.number} exists with other details"
+            ) from error
         return {"run": workflow_id, "status": "already known"}
     return {"run": workflow_id, "status": "started"}
 
@@ -63,15 +71,18 @@ async def new_quote(number: Name, quote: Quote) -> dict[str, str]:
     workflow_id = f"quotes-{number}"
     run = app.state.temporal.get_workflow_handle(workflow_id)
     try:
-        if (await run.describe()).close_time:
+        known = await run.describe()
+        if known.close_time:
             raise HTTPException(409, f"request {number} is already closed")
+        if quote.supplier not in (await known.memo()).get("suppliers", []):
+            raise HTTPException(404, f"request {number} didn't go to {quote.supplier}")
         await run.signal("add_quote", quote.model_dump())
     except RPCError as error:
         if error.status == RPCStatusCode.NOT_FOUND:
             # 5xx, because many senders don't try again after a 4xx.
             raise HTTPException(503, f"no open request {number}") from error
         raise
-    return {"run": workflow_id, "status": "quote received"}
+    return {"run": workflow_id, "status": "passed on"}
 
 
 if __name__ == "__main__":

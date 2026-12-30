@@ -51,6 +51,10 @@ curl "$RECEIVER_URL/requests/4711/quotes" -H "Authorization: Bearer $PROKUBE_API
   -d '{"supplier": "alpha", "text": "EUR 6,800 in total, three weeks."}'
 ```
 
+The answer `passed on` means that Temporal has stored the quote. The process decides
+whether it counts: it takes the first quote of each supplier until the deadline. A quote
+from a supplier who wasn't asked gets a `404`.
+
 Decide with the script of 02:
 
 ```bash
